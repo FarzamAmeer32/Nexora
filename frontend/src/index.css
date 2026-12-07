@@ -1,0 +1,68 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+/* Nexora design tokens (shadcn/ui variable names, brand values). */
+:root {
+  --background: #faf7ef;      /* warm background */
+  --foreground: #202641;      /* dark navy */
+  --card: #ffffff;
+  --card-foreground: #202641;
+  --popover: #ffffff;
+  --popover-foreground: #202641;
+  --primary: #5065b5;         /* primary blue */
+  --primary-foreground: #ffffff;
+  --secondary: #e4e9fa;       /* light blue */
+  --secondary-foreground: #2b3a7a;
+  --muted: #f3efe4;
+  --muted-foreground: #5b6178;
+  --accent: #e4e9fa;
+  --accent-foreground: #202641;
+  --destructive: #b42318;
+  --success: #1f7a4d;
+  --warning: #9a6700;
+  --border: #e6e0d2;
+  --input: #ddd6c6;
+  --ring: #5065b5;
+  --radius: 0.5rem;
+  --sidebar: #202641;
+  --sidebar-foreground: #c9cfe6;
+  --sidebar-active: #2e3658;
+}
+
+@theme inline {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-active: var(--sidebar-active);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+  --radius-xl: calc(var(--radius) + 6px);
+}
+
+@layer base {
+  * { border-color: var(--color-border); }
+  html { -webkit-font-smoothing: antialiased; }
+  body { background: var(--color-background); color: var(--color-foreground); font-family: var(--font-sans); font-feature-settings: "cv11", "ss01"; }
+  .tabular { font-variant-numeric: tabular-nums; }
+}

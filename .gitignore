@@ -1,0 +1,11 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+backend/tests/.test.db
+node_modules/
+frontend/dist/
+*.log
+.DS_Store
+docker-compose.override.yml
