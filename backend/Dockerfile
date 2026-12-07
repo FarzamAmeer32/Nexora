@@ -11,9 +11,11 @@ RUN --mount=type=secret,id=ca_bundle,required=false \
     pip install -r requirements.txt
 
 COPY . .
-RUN useradd --create-home --uid 10001 nexora && chown -R nexora /app && chmod +x docker-entrypoint.sh
+# Strip Windows CRLF line endings in case the repo was checked out on Windows.
+RUN sed -i 's/\r$//' docker-entrypoint.sh \
+    && useradd --create-home --uid 10001 nexora && chown -R nexora /app && chmod +x docker-entrypoint.sh
 USER nexora
 
 EXPOSE 8000
 HEALTHCHECK --interval=10s --timeout=3s --retries=5 CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=2).status == 200 else 1)"
-ENTRYPOINT ["./docker-entrypoint.sh"]
+ENTRYPOINT ["sh", "/app/docker-entrypoint.sh"]
