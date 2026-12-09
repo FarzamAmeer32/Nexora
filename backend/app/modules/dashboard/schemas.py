@@ -39,6 +39,17 @@ class AgentRunsSection(BaseModel):
     items: list[dict]
 
 
+class DataOverview(BaseModel):
+    connected_sources: int
+    failed_sources: int
+    datasets: int
+    valid_records: int
+    invalid_records: int
+    approved_mappings: int
+    pending_mappings: int
+    last_synced_at: datetime | None
+
+
 class DashboardSummary(BaseModel):
     organization_name: str
     generated_at: datetime
@@ -46,3 +57,4 @@ class DashboardSummary(BaseModel):
     connector_health: list[ConnectorHealth]
     recent_activity: list[ActivityItem]
     recent_agent_runs: AgentRunsSection
+    data_overview: DataOverview

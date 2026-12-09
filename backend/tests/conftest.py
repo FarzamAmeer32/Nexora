@@ -68,3 +68,102 @@ def manager_headers(client):
 @pytest.fixture
 def other_headers(client):
     return login(client, OTHER)
+
+
+# ---------------------------------------------------------------------------
+# Fake source systems for pipeline tests. They implement the adapter contract
+# with in-memory data shaped like the demo sources (different field names per
+# system, one bad record each), so the whole pipeline runs without servers.
+# The real adapters are tested separately in test_adapter_*.py.
+# ---------------------------------------------------------------------------
+from app.db.models import ConnectorType as _CT  # noqa: E402
+from app.integrations import registry  # noqa: E402
+from app.integrations.base import ConnectorError, DatasetInfo, FieldInfo, TestResult, infer_fields  # noqa: E402
+
+FAKE_DATA = {
+    _CT.postgres: ("clients", "table", ["client_id"], [
+        {"client_id": "C-1001", "full_name": "Hamza Qureshi", "company_name": "Qureshi Traders", "city": "Lahore"},
+        {"client_id": "C-1002", "full_name": "Sana Malik", "company_name": "Malik Textiles", "city": "Faisalabad"},
+        {"client_id": "C-1003", "full_name": None, "company_name": None, "city": "Multan"},
+    ]),
+    _CT.mongodb: ("purchases", "collection", ["_id"], [
+        {"_id": "a1", "order_no": "PO-1", "client_ref": "C-1001", "total_amount": 60000, "order_date": "2026-01-10T00:00:00"},
+        {"_id": "a2", "order_no": "PO-2", "client_ref": "c-1001 ", "total_amount": 55000.5, "order_date": "2026-02-14T00:00:00"},
+        {"_id": "a3", "order_no": "PO-3", "client_ref": "C-1002", "total_amount": "pending", "order_date": "2026-03-01T00:00:00"},
+    ]),
+    _CT.rest_api: ("invoices", "endpoint", ["invoiceNumber"], [
+        {"invoiceNumber": "INV-1", "accountHolderId": "C-1001", "amountDue": 55000, "status": "unpaid", "dueDate": "2026-03-18"},
+        {"invoiceNumber": "INV-2", "accountHolderId": "C-1002", "amountDue": 150000, "status": "paid", "dueDate": "2026-02-23"},
+    ]),
+}
+
+
+class FakeAdapter:
+    fail_with: ConnectorError | None = None
+
+    def __init__(self, connector):
+        self.ctype = connector.type
+
+    def _check(self):
+        if FakeAdapter.fail_with:
+            raise FakeAdapter.fail_with
+
+    def test_connection(self):
+        self._check()
+        return TestResult(ok=True, message="Connected to fake source.", latency_ms=1)
+
+    def discover(self):
+        self._check()
+        name, kind, keys, rows = FAKE_DATA[self.ctype]
+        if self.ctype == _CT.postgres:
+            fields = [FieldInfo("client_id", "string", True, False), FieldInfo("full_name", "string", True, False),
+                      FieldInfo("company_name", "string"), FieldInfo("city", "string")]
+        else:
+            fields = infer_fields(rows, require_threshold=0.9)
+        return [DatasetInfo(name=name, kind=kind, fields=fields, key_fields=keys, record_count=len(rows))]
+
+    def fetch_records(self, dataset, limit):
+        self._check()
+        return [dict(r) for r in FAKE_DATA[self.ctype][3][:limit]]
+
+
+@pytest.fixture
+def fake_sources(monkeypatch):
+    FakeAdapter.fail_with = None
+    monkeypatch.setattr(registry, "adapter_factory", FakeAdapter)
+    yield FakeAdapter
+    FakeAdapter.fail_with = None
+
+
+CONFIGS = {
+    "postgres": {"type": "postgres", "settings": {"host": "customers-db", "port": 5432, "database": "crm",
+                                                   "username": "nexora_reader", "schema": "crm"},
+                 "secrets": {"password": "pg-secret-value"}},
+    "mongodb": {"type": "mongodb", "settings": {"host": "orders-db", "database": "sales", "username": "reader"},
+                "secrets": {"password": "mongo-secret-value"}},
+    "rest_api": {"type": "rest_api", "settings": {"base_url": "http://invoice-api:8000", "auth_type": "api_key",
+                                                   "endpoints": [{"name": "invoices", "path": "/api/invoices",
+                                                                  "records_path": "data", "id_field": "invoiceNumber"}]},
+                 "secrets": {"api_key": "rest-secret-value"}},
+}
+
+
+def connectors_by_type(client, headers) -> dict:
+    return {c["type"]: c for c in client.get("/api/v1/connectors", headers=headers).json()}
+
+
+def setup_all_sources(client, headers) -> dict:
+    """Configure, test, discover and sync all three connectors. Returns connectors by type."""
+    by_type = connectors_by_type(client, headers)
+    for t, c in by_type.items():
+        assert client.put(f"/api/v1/connectors/{c['id']}/config", json=CONFIGS[t], headers=headers).status_code == 200
+        assert client.post(f"/api/v1/connectors/{c['id']}/test", headers=headers).json()["ok"] is True
+        assert client.post(f"/api/v1/connectors/{c['id']}/discover", headers=headers).status_code == 200
+        assert client.post(f"/api/v1/connectors/{c['id']}/sync", headers=headers).status_code == 200
+    return by_type
+
+
+def approve_all(client, headers) -> None:
+    for m in client.get("/api/v1/mappings?status=suggested", headers=headers).json():
+        r = client.post(f"/api/v1/mappings/{m['id']}/approve", json={}, headers=headers)
+        assert r.status_code == 200, r.text
