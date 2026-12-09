@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, Bot, CircleDot, History } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+import { Activity, ArrowUpRight, Bot, Gauge, Network, PlugZap, RefreshCw, ScrollText, ShieldCheck, Workflow } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { PageHeader } from '@/components/common/page-header'
 import { EmptyState, ErrorState } from '@/components/common/states'
@@ -9,25 +10,117 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { api, type DashboardSummary, type Metric } from '@/lib/api/client'
-import { formatDateTime, timeAgo } from '@/lib/utils'
+import { cn, formatDateTime, timeAgo } from '@/lib/utils'
 
 const ACTION_LABEL: Record<string, string> = {
   'auth.login': 'Signed in', 'auth.logout': 'Signed out', 'system.seed': 'Workspace seeded', 'org.update': 'Updated organization settings',
 }
 
+const METRIC_ICON: Record<string, LucideIcon> = {
+  connected_sources: PlugZap,
+  validated_records: ShieldCheck,
+  ontology_concepts: Network,
+  active_workflows: Workflow,
+  audit_events: ScrollText,
+}
+
 function MetricCard({ m }: { m: Metric }) {
   const unavailable = m.origin === 'not_available'
+  const Icon = METRIC_ICON[m.key] ?? Activity
   return (
-    <Card className="p-5">
+    <Card className={cn('group relative overflow-hidden p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lift', unavailable && 'bg-white/55')}>
+      {!unavailable && <div className="absolute inset-x-0 top-0 h-[3px] bg-[linear-gradient(90deg,var(--color-primary),var(--color-brand-violet),var(--color-brand-cyan))]" aria-hidden />}
       <div className="flex items-start justify-between gap-2">
-        <p className="text-sm text-muted-foreground">{m.label}</p>
-        {m.origin === 'live' && <Badge variant="success" className="px-1.5 text-[10px]">Live</Badge>}
-        {m.origin === 'demo_seed' && <Badge variant="warning" className="px-1.5 text-[10px]">Demo data</Badge>}
+        <div className={cn('flex h-9 w-9 items-center justify-center rounded-lg ring-1', unavailable ? 'bg-muted text-muted-foreground ring-border' : 'bg-secondary text-primary ring-primary/15')}>
+          <Icon className="h-4 w-4" />
+        </div>
+        {m.origin === 'live' && <Badge variant="success" className="px-2 text-[10px]"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-current" aria-hidden />Live</Badge>}
+        {m.origin === 'demo_seed' && <Badge variant="warning" className="px-2 text-[10px]">Demo data</Badge>}
+        {unavailable && <Badge variant="muted" className="px-2 font-mono text-[10px]">{m.available_in}</Badge>}
       </div>
-      <p className={`tabular mt-3 text-3xl font-semibold tracking-tight ${unavailable ? 'text-muted-foreground/50' : ''}`}>
+      <p className="mt-4 text-[13px] text-muted-foreground">{m.label}</p>
+      <p className={cn('tabular mt-1 text-[30px] font-semibold leading-9 tracking-[-0.02em]', unavailable && 'text-muted-foreground/40')}>
         {unavailable ? '—' : m.value?.toLocaleString('en-PK')}
       </p>
-      <p className="mt-1 text-xs text-muted-foreground">{unavailable ? `Available in ${m.available_in}` : m.hint ?? ' '}</p>
+      <p className="mt-1 truncate text-xs text-muted-foreground">{unavailable ? `Available in ${m.available_in}` : m.hint ?? ' '}</p>
+    </Card>
+  )
+}
+
+function ReadinessCard({ data, loading }: { data?: DashboardSummary; loading: boolean }) {
+  const total = data?.connector_health.length ?? 0
+  const connected = data?.connector_health.filter((c) => c.status === 'connected').length ?? 0
+  const pct = total ? Math.round((connected / total) * 100) : 0
+  return (
+    <section className="surface-obsidian relative overflow-hidden rounded-2xl p-6 shadow-lift lg:col-span-7 sm:p-7">
+      <div className="bg-dot-grid-light pointer-events-none absolute inset-0 [mask-image:radial-gradient(60%_80%_at_100%_0%,#000,transparent)]" aria-hidden />
+      <div className="relative flex flex-col gap-6">
+        <header className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2 text-obsidian-muted"><Gauge className="h-4 w-4 text-[#A9B6F2]" /><span className="eyebrow">Context layer readiness</span></div>
+            <div className="mt-3 flex items-baseline gap-3">
+              <span className="tabular text-5xl font-semibold tracking-[-0.03em] text-white">{loading ? '–' : connected}</span>
+              <span className="text-sm text-obsidian-muted">of {total || 3} sources connected</span>
+            </div>
+          </div>
+          <Button asChild variant="outline" size="sm" className="border-white/15 bg-white/10 text-white shadow-none hover:border-white/30 hover:bg-white/15">
+            <Link to="/integrations">Manage integrations<ArrowUpRight /></Link>
+          </Button>
+        </header>
+        <div>
+          <div className="h-2 overflow-hidden rounded-full bg-white/10">
+            <div className="h-full rounded-full bg-[linear-gradient(90deg,#8FD3EA,#A9B6F2,#C3BBFF)] shadow-[0_0_12px_rgba(169,182,242,0.7)] transition-[width] duration-700" style={{ width: `${Math.max(pct, 2)}%` }} />
+          </div>
+          <div className="mt-2 flex justify-between font-mono text-[11px] text-obsidian-muted"><span>{pct}% connected</span><span>Status from backend</span></div>
+        </div>
+        <ul className="grid gap-2.5 sm:grid-cols-3">
+          {loading && Array.from({ length: 3 }).map((_, i) => <li key={i} className="h-[92px] animate-pulse rounded-xl bg-white/[0.06]" />)}
+          {data?.connector_health.map((c) => (
+            <li key={c.id} className="rounded-xl border border-white/10 bg-white/[0.05] p-3.5 backdrop-blur-sm transition-colors hover:bg-white/[0.08]">
+              <div className="flex items-start gap-2.5">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10 ring-1 ring-white/15"><ConnectorIcon type={c.type} className="h-4 w-4 text-[#C3CCF5]" /></div>
+                <div className="min-w-0">
+                  <p className="text-[13px] font-medium leading-snug text-white">{c.name}</p>
+                  <p className="mt-0.5 text-[11px] text-obsidian-muted" title={`Last sync: ${formatDateTime(c.last_synced_at)}`}>{CONNECTOR_LABEL[c.type]} · {c.last_synced_at ? `synced ${timeAgo(c.last_synced_at)}` : 'never synced'}</p>
+                </div>
+              </div>
+              <div className="mt-3"><ConnectorStatusBadge status={c.status} tone="dark" /></div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+function ActivityCard({ data, loading }: { data?: DashboardSummary; loading: boolean }) {
+  return (
+    <Card className="flex flex-col lg:col-span-5">
+      <CardHeader className="flex-row items-start justify-between">
+        <div className="space-y-1"><CardTitle>Recent activity</CardTitle><CardDescription>Latest events from the audit log.</CardDescription></div>
+        <Button asChild variant="ghost" size="sm" className="-mr-2 text-muted-foreground"><Link to="/audit">View all<ArrowUpRight /></Link></Button>
+      </CardHeader>
+      <CardContent className="flex-1">
+        {loading && <div className="space-y-3"><Skeleton className="h-10" /><Skeleton className="h-10" /><Skeleton className="h-10" /></div>}
+        {data && data.recent_activity.length === 0 && <p className="text-sm text-muted-foreground">No activity yet.</p>}
+        <ol className="relative space-y-1">
+          {data?.recent_activity.map((a, i) => {
+            const ok = a.status === 'success'
+            return (
+              <li key={a.id} className="relative flex gap-3 rounded-lg p-2 transition-colors hover:bg-muted/60">
+                {i < data.recent_activity.length - 1 && <span className="absolute left-[19px] top-9 h-[calc(100%-20px)] w-px bg-border" aria-hidden />}
+                <span className={cn('relative mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full ring-4 ring-white', ok ? 'bg-secondary' : 'bg-destructive/10')}>
+                  <span className={cn('h-2 w-2 rounded-full', ok ? 'bg-primary' : 'bg-destructive')} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[13px]"><span className="font-medium">{a.actor_label}</span> <span className="text-muted-foreground">{(ACTION_LABEL[a.action] ?? a.action).toLowerCase()}{ok ? '' : ' (failed)'}</span></p>
+                  <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">{a.action} · {timeAgo(a.created_at)}</p>
+                </div>
+              </li>
+            )
+          })}
+        </ol>
+      </CardContent>
     </Card>
   )
 }
@@ -38,65 +131,34 @@ export function DashboardPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Dashboard"
-        description={q.data ? `Operational overview for ${q.data.organization_name}.` : 'Operational overview for your workspace.'}
-        actions={q.data && <span className="text-xs text-muted-foreground">Updated {formatDateTime(q.data.generated_at)}</span>}
+        eyebrow="Enterprise AI Context"
+        title="Operational overview"
+        description={q.data ? `Live status across connectors, ontology and AI runs for ${q.data.organization_name}.` : 'Live status across connectors, ontology and AI runs.'}
+        actions={(
+          <>
+            {q.data && <span className="rounded-full border border-border bg-white/70 px-3 py-1.5 font-mono text-[11px] text-muted-foreground">Updated {formatDateTime(q.data.generated_at)}</span>}
+            <Button variant="outline" size="sm" onClick={() => q.refetch()} disabled={q.isFetching}>
+              <RefreshCw className={cn(q.isFetching && 'animate-spin')} />Refresh
+            </Button>
+          </>
+        )}
       />
       {q.isError && <ErrorState message={(q.error as Error).message} onRetry={() => q.refetch()} />}
 
+      <div className="grid gap-6 lg:grid-cols-12">
+        <ReadinessCard data={q.data} loading={q.isLoading} />
+        <ActivityCard data={q.data} loading={q.isLoading} />
+      </div>
+
       <section aria-label="Key metrics" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        {q.isLoading && Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-[124px]" />)}
+        {q.isLoading && Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-[168px] rounded-xl" />)}
         {q.data?.metrics.map((m) => <MetricCard key={m.key} m={m} />)}
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-5">
-        <Card className="lg:col-span-3">
-          <CardHeader className="flex-row items-center justify-between">
-            <div className="space-y-1"><CardTitle>Connector health</CardTitle><CardDescription>Status reported by the backend for each data source.</CardDescription></div>
-            <Button asChild variant="ghost" size="sm"><Link to="/integrations">Manage<ArrowRight /></Link></Button>
-          </CardHeader>
-          <CardContent className="p-0">
-            {q.isLoading ? <div className="space-y-2 p-5"><Skeleton className="h-10" /><Skeleton className="h-10" /><Skeleton className="h-10" /></div> : (
-              <ul className="divide-y border-t">
-                {q.data?.connector_health.map((c) => (
-                  <li key={c.id} className="flex items-center gap-4 px-5 py-3.5">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-md bg-secondary text-primary"><ConnectorIcon type={c.type} className="h-4 w-4" /></div>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{c.name}</p>
-                      <p className="text-xs text-muted-foreground">{CONNECTOR_LABEL[c.type]} · Last sync: {formatDateTime(c.last_synced_at)}</p>
-                    </div>
-                    <ConnectorStatusBadge status={c.status} />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card className="lg:col-span-2">
-          <CardHeader><CardTitle>Recent activity</CardTitle><CardDescription>From the audit log.</CardDescription></CardHeader>
-          <CardContent>
-            {q.isLoading && <div className="space-y-3"><Skeleton className="h-8" /><Skeleton className="h-8" /></div>}
-            {q.data && q.data.recent_activity.length === 0 && <p className="text-sm text-muted-foreground">No activity yet.</p>}
-            <ol className="space-y-4">
-              {q.data?.recent_activity.map((a) => (
-                <li key={a.id} className="flex gap-3 text-sm">
-                  <CircleDot className={`mt-0.5 h-4 w-4 shrink-0 ${a.status === 'success' ? 'text-primary' : 'text-destructive'}`} />
-                  <div className="min-w-0">
-                    <p><span className="font-medium">{a.actor_label}</span> <span className="text-muted-foreground">{(ACTION_LABEL[a.action] ?? a.action).toLowerCase()}{a.status !== 'success' ? ' (failed)' : ''}</span></p>
-                    <p className="text-xs text-muted-foreground">{timeAgo(a.created_at)}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </CardContent>
-        </Card>
-      </div>
-
       <Card>
-        <CardHeader className="flex-row items-center justify-between">
+        <CardHeader className="flex-row items-start justify-between">
           <div className="space-y-1"><CardTitle>Recent agent runs</CardTitle><CardDescription>Questions answered by the AI agent, with tools and sources used.</CardDescription></div>
-          <History className="h-4 w-4 text-muted-foreground" />
+          <Badge variant="secondary" className="font-mono text-[11px]">Coming in {q.data?.recent_agent_runs.available_in ?? 'v0.3'}</Badge>
         </CardHeader>
         <CardContent>
           <EmptyState icon={Bot} title="No agent runs yet" description={`The AI agent arrives in ${q.data?.recent_agent_runs.available_in ?? 'v0.3'}. Each run will appear here with its tools, sources and status.`} />
