@@ -41,7 +41,7 @@ export function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Settings" description="Organization workspace, your profile and workspace preferences." />
+      <PageHeader eyebrow="Governance" title="Settings" description="Organization workspace, your profile and workspace preferences." />
       {org.isError && <ErrorState message={(org.error as Error).message} onRetry={() => org.refetch()} />}
       <div className="grid gap-6 xl:grid-cols-3">
         <form onSubmit={onSubmit} className="xl:col-span-2">
@@ -54,8 +54,8 @@ export function SettingsPage() {
               {org.isLoading ? <Skeleton className="h-48" /> : org.data && (
                 <>
                   <dl className="space-y-3">
-                    <Field label="Workspace ID"><code className="font-mono text-xs">{org.data.workspace_code}</code></Field>
-                    <Field label="Slug"><code className="font-mono text-xs">{org.data.slug}</code></Field>
+                    <Field label="Workspace ID"><code className="rounded-md border border-border bg-muted px-2 py-0.5 font-mono text-xs">{org.data.workspace_code}</code></Field>
+                    <Field label="Slug"><code className="rounded-md border border-border bg-muted px-2 py-0.5 font-mono text-xs">{org.data.slug}</code></Field>
                     <Field label="Members">{org.data.member_count}</Field>
                     <Field label="Created">{formatDateTime(org.data.created_at)}</Field>
                   </dl>
@@ -79,17 +79,25 @@ export function SettingsPage() {
             )}
           </Card>
         </form>
-        <Card>
-          <CardHeader><CardTitle>Your profile</CardTitle></CardHeader>
-          <CardContent>
-            <dl className="space-y-3">
-              <div><dt className="text-xs text-muted-foreground">Name</dt><dd className="text-sm font-medium">{user?.full_name}</dd></div>
-              <div><dt className="text-xs text-muted-foreground">Email</dt><dd className="text-sm">{user?.email}</dd></div>
-              <div><dt className="text-xs text-muted-foreground">Role</dt><dd className="mt-1"><Badge variant="secondary" className="capitalize">{user?.role}</Badge></dd></div>
-              <div><dt className="text-xs text-muted-foreground">Last sign-in</dt><dd className="text-sm">{formatDateTime(user?.last_login_at)}</dd></div>
+        <section className="surface-obsidian relative h-fit overflow-hidden rounded-xl p-6 shadow-lift">
+          <div className="bg-dot-grid-light pointer-events-none absolute inset-0 [mask-image:radial-gradient(70%_60%_at_100%_0%,#000,transparent)]" aria-hidden />
+          <div className="relative">
+            <p className="eyebrow text-obsidian-muted">Your profile</p>
+            <div className="mt-4 flex items-center gap-3">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,#8FA0E0,#5065B5_55%,#7b6cf6)] text-base font-semibold text-white shadow-glow ring-1 ring-white/20">
+                {(user?.full_name ?? '?').split(' ').map((p) => p[0]).slice(0, 2).join('')}
+              </div>
+              <div className="min-w-0">
+                <p className="truncate font-semibold text-white">{user?.full_name}</p>
+                <p className="truncate text-[13px] text-obsidian-muted">{user?.email}</p>
+              </div>
+            </div>
+            <dl className="mt-6 space-y-3 border-t border-white/10 pt-5 text-sm">
+              <div className="flex items-center justify-between"><dt className="text-obsidian-muted">Role</dt><dd><Badge variant="obsidian" className="capitalize">{user?.role}</Badge></dd></div>
+              <div className="flex items-center justify-between gap-4"><dt className="text-obsidian-muted">Last sign-in</dt><dd className="text-right font-mono text-xs text-white/85">{formatDateTime(user?.last_login_at)}</dd></div>
             </dl>
-          </CardContent>
-        </Card>
+          </div>
+        </section>
       </div>
     </div>
   )
