@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider } from 'react-router-dom'
+import { Toaster } from 'sonner'
 import { AuthProvider } from '@/app/auth'
 import { router } from '@/app/router'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -20,6 +21,7 @@ export default function App() {
       <AuthProvider>
         <TooltipProvider delayDuration={150}>
           <RouterProvider router={router} />
+          <Toaster position="bottom-center" richColors closeButton toastOptions={{ className: 'font-sans' }} />
         </TooltipProvider>
       </AuthProvider>
     </QueryClientProvider>

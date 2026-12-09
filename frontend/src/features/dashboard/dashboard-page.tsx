@@ -14,6 +14,42 @@ import { cn, formatDateTime, timeAgo } from '@/lib/utils'
 
 const ACTION_LABEL: Record<string, string> = {
   'auth.login': 'Signed in', 'auth.logout': 'Signed out', 'system.seed': 'Workspace seeded', 'org.update': 'Updated organization settings',
+  'connector.configure': 'Configured a connector', 'connector.test': 'Tested a connection', 'connector.discover': 'Discovered a schema',
+  'connector.sync': 'Synced records', 'schema.edit': 'Edited a schema', 'mapping.approve': 'Approved a mapping', 'mapping.reject': 'Rejected a mapping',
+  'mapping.revoke': 'Revoked a mapping', 'mapping.edit': 'Edited a mapping', 'mapping.create': 'Added a mapping', 'mapping.suggest': 'Requested mapping suggestions',
+  'ontology.concept.create': 'Added a concept', 'ontology.concept.update': 'Edited a concept', 'ontology.concept.delete': 'Deleted a concept',
+  'ontology.relationship.create': 'Added a relationship', 'ontology.relationship.update': 'Edited a relationship', 'ontology.relationship.delete': 'Deleted a relationship',
+}
+
+function PipelineCard({ data }: { data: DashboardSummary }) {
+  const d = data.data_overview
+  const total = d.valid_records + d.invalid_records
+  const steps = [
+    { label: 'Sources connected', value: `${d.connected_sources} of ${data.connector_health.length}`, warn: d.failed_sources > 0 ? `${d.failed_sources} failed` : null, to: '/integrations' },
+    { label: 'Datasets discovered', value: String(d.datasets), warn: null, to: '/data-sources' },
+    { label: 'Records validated', value: total ? `${Math.round((d.valid_records / total) * 100)}% valid` : 'None synced', warn: d.invalid_records ? `${d.invalid_records} invalid` : null, to: '/data-sources' },
+    { label: 'Mappings approved', value: String(d.approved_mappings), warn: d.pending_mappings ? `${d.pending_mappings} to review` : null, to: '/ontology?tab=mappings' },
+  ]
+  return (
+    <Card>
+      <CardHeader className="flex-row items-start justify-between">
+        <div className="space-y-1"><CardTitle>Data pipeline</CardTitle><CardDescription>From connected source to approved, canonical business records. Last sync {formatDateTime(d.last_synced_at)}.</CardDescription></div>
+      </CardHeader>
+      <CardContent>
+        <ol className="grid gap-3 md:grid-cols-4">
+          {steps.map((s, i) => (
+            <li key={s.label}>
+              <Link to={s.to} className="group block h-full rounded-xl border border-border/80 bg-muted/40 p-4 transition-colors hover:border-primary/30 hover:bg-white">
+                <p className="flex items-center gap-2 text-xs text-muted-foreground"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-secondary font-mono text-[10px] text-primary">{i + 1}</span>{s.label}</p>
+                <p className="tabular mt-2 text-lg font-semibold">{s.value}</p>
+                <p className={cn('mt-0.5 text-xs', s.warn ? 'text-warning' : 'text-muted-foreground')}>{s.warn ?? 'All clear'}</p>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      </CardContent>
+    </Card>
+  )
 }
 
 const METRIC_ICON: Record<string, LucideIcon> = {
@@ -154,6 +190,8 @@ export function DashboardPage() {
         {q.isLoading && Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-[168px] rounded-xl" />)}
         {q.data?.metrics.map((m) => <MetricCard key={m.key} m={m} />)}
       </section>
+
+      {q.data && <PipelineCard data={q.data} />}
 
       <Card>
         <CardHeader className="flex-row items-start justify-between">

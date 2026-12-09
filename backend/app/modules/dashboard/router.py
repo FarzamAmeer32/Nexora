@@ -51,7 +51,7 @@ def summary(user: CurrentUser = Depends(get_current_user), db: Session = Depends
         Metric(key="validated_records", label="Validated records", value=valid, origin="live",
                hint=f"{invalid} failed validation" if invalid else "No validation failures"),
         Metric(key="ontology_concepts", label="Ontology concepts", value=concepts, origin="live",
-               hint=f"{approved} approved mappings, {pending} awaiting review"),
+               hint=f"{pending} mappings to review" if pending else f"{approved} mappings approved"),
         Metric(key="active_workflows", label="Active AI workflows", value=None, origin="not_available",
                available_in="v0.3", hint="The AI agent and workflow arrive in v0.3"),
         Metric(key="audit_events", label="Audit events recorded", value=events_24h, origin="live"),
