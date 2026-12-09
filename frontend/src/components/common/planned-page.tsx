@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
 import { Check, Sparkles } from 'lucide-react'
+import { NAV } from '@/app/nav'
 import { PageHeader } from '@/components/common/page-header'
 import { EmptyState } from '@/components/common/states'
 import { MilestoneBadge } from '@/components/common/status'
@@ -9,7 +10,7 @@ export function PlannedPage({ title, description, icon, version, emptyTitle, emp
 }) {
   return (
     <div className="space-y-8">
-      <PageHeader title={title} description={description} actions={<MilestoneBadge version={version} />} />
+      <PageHeader eyebrow={NAV.find((g) => g.items.some((i) => i.label === title))?.label} title={title} description={description} actions={<MilestoneBadge version={version} />} />
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2"><EmptyState icon={icon} title={emptyTitle} description={emptyText} className="h-full min-h-72" /></div>
         <section className="surface-obsidian relative overflow-hidden rounded-xl p-6 shadow-lift">

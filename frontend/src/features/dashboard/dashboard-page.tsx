@@ -77,17 +77,14 @@ function ReadinessCard({ data, loading }: { data?: DashboardSummary; loading: bo
           {loading && Array.from({ length: 3 }).map((_, i) => <li key={i} className="h-[92px] animate-pulse rounded-xl bg-white/[0.06]" />)}
           {data?.connector_health.map((c) => (
             <li key={c.id} className="rounded-xl border border-white/10 bg-white/[0.05] p-3.5 backdrop-blur-sm transition-colors hover:bg-white/[0.08]">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 ring-1 ring-white/15"><ConnectorIcon type={c.type} className="h-4 w-4 text-[#C3CCF5]" /></div>
+              <div className="flex items-start gap-2.5">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/10 ring-1 ring-white/15"><ConnectorIcon type={c.type} className="h-4 w-4 text-[#C3CCF5]" /></div>
                 <div className="min-w-0">
-                  <p className="truncate text-[13px] font-medium text-white">{c.name}</p>
-                  <p className="text-[11px] text-obsidian-muted">{CONNECTOR_LABEL[c.type]}</p>
+                  <p className="text-[13px] font-medium leading-snug text-white">{c.name}</p>
+                  <p className="mt-0.5 text-[11px] text-obsidian-muted" title={`Last sync: ${formatDateTime(c.last_synced_at)}`}>{CONNECTOR_LABEL[c.type]} · {c.last_synced_at ? `synced ${timeAgo(c.last_synced_at)}` : 'never synced'}</p>
                 </div>
               </div>
-              <div className="mt-3 flex items-center justify-between gap-2">
-                <ConnectorStatusBadge status={c.status} tone="dark" />
-                <span className="truncate font-mono text-[10px] text-obsidian-muted" title={`Last sync: ${formatDateTime(c.last_synced_at)}`}>{c.last_synced_at ? timeAgo(c.last_synced_at) : 'never synced'}</span>
-              </div>
+              <div className="mt-3"><ConnectorStatusBadge status={c.status} tone="dark" /></div>
             </li>
           ))}
         </ul>
