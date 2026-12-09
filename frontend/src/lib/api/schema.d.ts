@@ -175,6 +175,377 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/connectors/{connector_id}/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Configure */
+        put: operations["configure_api_v1_connectors__connector_id__config_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connectors/{connector_id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Test Connection */
+        post: operations["test_connection_api_v1_connectors__connector_id__test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connectors/{connector_id}/discover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Discover */
+        post: operations["discover_api_v1_connectors__connector_id__discover_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connectors/{connector_id}/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sync */
+        post: operations["sync_api_v1_connectors__connector_id__sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connectors/{connector_id}/datasets/{dataset}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Preview */
+        get: operations["preview_api_v1_connectors__connector_id__datasets__dataset__preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schemas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Schemas */
+        get: operations["list_schemas_api_v1_schemas_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schemas/{schema_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Schema */
+        get: operations["get_schema_api_v1_schemas__schema_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit Schema */
+        patch: operations["edit_schema_api_v1_schemas__schema_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/schemas/{schema_id}/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Validate Record
+         * @description Check a sample record against a schema version without storing anything.
+         */
+        post: operations["validate_record_api_v1_schemas__schema_id__validate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Records
+         * @description Stored source records with their original payload, validation result and normalized form.
+         */
+        get: operations["list_records_api_v1_records_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ontology": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Ontology */
+        get: operations["get_ontology_api_v1_ontology_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ontology/concepts/{concept_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Concept */
+        get: operations["get_concept_api_v1_ontology_concepts__concept_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Concept */
+        delete: operations["delete_concept_api_v1_ontology_concepts__concept_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Concept */
+        patch: operations["update_concept_api_v1_ontology_concepts__concept_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/ontology/concepts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Concept */
+        post: operations["create_concept_api_v1_ontology_concepts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ontology/layout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Layout */
+        put: operations["save_layout_api_v1_ontology_layout_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ontology/relationships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Relationship */
+        post: operations["create_relationship_api_v1_ontology_relationships_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ontology/relationships/{rel_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Relationship */
+        delete: operations["delete_relationship_api_v1_ontology_relationships__rel_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Relationship */
+        patch: operations["update_relationship_api_v1_ontology_relationships__rel_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/mappings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Mappings */
+        get: operations["list_mappings_api_v1_mappings_get"];
+        put?: never;
+        /** Create Mapping */
+        post: operations["create_mapping_api_v1_mappings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mappings/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Suggest */
+        post: operations["suggest_api_v1_mappings_suggest_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mappings/{mapping_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit Mapping */
+        patch: operations["edit_mapping_api_v1_mappings__mapping_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/mappings/{mapping_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve Mapping */
+        post: operations["approve_mapping_api_v1_mappings__mapping_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mappings/{mapping_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject Mapping */
+        post: operations["reject_mapping_api_v1_mappings__mapping_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/entities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Entities
+         * @description Canonical (normalized) records of one concept, built only from approved mappings.
+         */
+        get: operations["list_entities_api_v1_entities_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/audit": {
         parameters: {
             query?: never;
@@ -268,6 +639,97 @@ export interface components {
             /** Offset */
             offset: number;
         };
+        /** ConceptCreate */
+        ConceptCreate: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Aliases */
+            aliases?: string[];
+            /** Name */
+            name: string;
+            /** Properties */
+            properties?: components["schemas"]["ConceptProperty"][];
+            /**
+             * Position X
+             * @default 0
+             */
+            position_x: number;
+            /**
+             * Position Y
+             * @default 0
+             */
+            position_y: number;
+        };
+        /** ConceptOut */
+        ConceptOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Aliases */
+            aliases: string[];
+            /** Properties */
+            properties: components["schemas"]["ConceptProperty"][];
+            /** Position X */
+            position_x: number;
+            /** Position Y */
+            position_y: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Mapped Fields
+             * @default []
+             */
+            mapped_fields: components["schemas"]["MappedField"][];
+        };
+        /** ConceptProperty */
+        ConceptProperty: {
+            /** Name */
+            name: string;
+            /**
+             * Type
+             * @default string
+             * @enum {string}
+             */
+            type: "identifier" | "string" | "number" | "integer" | "boolean" | "datetime";
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Required
+             * @default false
+             */
+            required: boolean;
+            /**
+             * Is Key
+             * @default false
+             */
+            is_key: boolean;
+        };
+        /** ConceptUpdate */
+        ConceptUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Aliases */
+            aliases?: string[] | null;
+            /** Properties */
+            properties?: components["schemas"]["ConceptProperty"][] | null;
+        };
         /** ConnectorAction */
         ConnectorAction: {
             /** Key */
@@ -317,10 +779,59 @@ export interface components {
                 [key: string]: unknown;
             };
             /**
+             * Secrets Set
+             * @default []
+             */
+            secrets_set: string[];
+            /**
              * Actions
              * @default []
              */
             actions: components["schemas"]["ConnectorAction"][];
+            /**
+             * @default {
+             *       "datasets": 0,
+             *       "records": 0,
+             *       "valid_records": 0,
+             *       "invalid_records": 0,
+             *       "approved_mappings": 0,
+             *       "pending_mappings": 0
+             *     }
+             */
+            stats: components["schemas"]["ConnectorStats"];
+        };
+        /** ConnectorStats */
+        ConnectorStats: {
+            /**
+             * Datasets
+             * @default 0
+             */
+            datasets: number;
+            /**
+             * Records
+             * @default 0
+             */
+            records: number;
+            /**
+             * Valid Records
+             * @default 0
+             */
+            valid_records: number;
+            /**
+             * Invalid Records
+             * @default 0
+             */
+            invalid_records: number;
+            /**
+             * Approved Mappings
+             * @default 0
+             */
+            approved_mappings: number;
+            /**
+             * Pending Mappings
+             * @default 0
+             */
+            pending_mappings: number;
         };
         /**
          * ConnectorStatus
@@ -365,6 +876,142 @@ export interface components {
             /** Recent Activity */
             recent_activity: components["schemas"]["ActivityItem"][];
             recent_agent_runs: components["schemas"]["AgentRunsSection"];
+            data_overview: components["schemas"]["DataOverview"];
+        };
+        /** DataOverview */
+        DataOverview: {
+            /** Connected Sources */
+            connected_sources: number;
+            /** Failed Sources */
+            failed_sources: number;
+            /** Datasets */
+            datasets: number;
+            /** Valid Records */
+            valid_records: number;
+            /** Invalid Records */
+            invalid_records: number;
+            /** Approved Mappings */
+            approved_mappings: number;
+            /** Pending Mappings */
+            pending_mappings: number;
+            /** Last Synced At */
+            last_synced_at: string | null;
+        };
+        /** DatasetSyncResult */
+        DatasetSyncResult: {
+            /** Dataset */
+            dataset: string;
+            /** Fetched */
+            fetched: number;
+            /** Stored */
+            stored: number;
+            /** Valid */
+            valid: number;
+            /** Invalid */
+            invalid: number;
+            /** Normalized */
+            normalized: number;
+            /** Incomplete */
+            incomplete: number;
+            /** Removed */
+            removed: number;
+        };
+        /** DiscoverOut */
+        DiscoverOut: {
+            /** Datasets */
+            datasets: components["schemas"]["DiscoveredDataset"][];
+            /** Suggestions Created */
+            suggestions_created: number;
+        };
+        /** DiscoveredDataset */
+        DiscoveredDataset: {
+            /**
+             * Schema Id
+             * Format: uuid
+             */
+            schema_id: string;
+            /** Dataset */
+            dataset: string;
+            /** Kind */
+            kind: string;
+            /** Version */
+            version: number;
+            /**
+             * Change
+             * @enum {string}
+             */
+            change: "new" | "new_version" | "unchanged";
+            /** Field Count */
+            field_count: number;
+            /** Record Count */
+            record_count: number | null;
+        };
+        /** EntityOut */
+        EntityOut: {
+            /**
+             * Record Id
+             * Format: uuid
+             */
+            record_id: string;
+            /** Concept */
+            concept: string;
+            /** Properties */
+            properties: {
+                [key: string]: unknown;
+            };
+            /** Lineage */
+            lineage: {
+                [key: string]: unknown;
+            };
+            /** Source */
+            source: {
+                [key: string]: unknown;
+            };
+            /** Status */
+            status: string;
+            /** Issues */
+            issues: {
+                [key: string]: unknown;
+            }[];
+        };
+        /** EntityPage */
+        EntityPage: {
+            /** Concept */
+            concept: string;
+            /** Items */
+            items: components["schemas"]["EntityOut"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** FieldEdit */
+        FieldEdit: {
+            /** Name */
+            name: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "string" | "integer" | "number" | "boolean" | "datetime" | "object" | "array";
+            /** Required */
+            required: boolean;
+        };
+        /** FieldMappingRef */
+        FieldMappingRef: {
+            /**
+             * Mapping Id
+             * Format: uuid
+             */
+            mapping_id: string;
+            /** Concept Name */
+            concept_name: string;
+            /** Property Name */
+            property_name: string;
+            /** Status */
+            status: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -382,6 +1029,11 @@ export interface components {
             /** Environment */
             environment: string;
         };
+        /** LayoutUpdate */
+        LayoutUpdate: {
+            /** Positions */
+            positions: components["schemas"]["NodePosition"][];
+        };
         /** LoginRequest */
         LoginRequest: {
             /** Email */
@@ -389,6 +1041,126 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** MappedField */
+        MappedField: {
+            /**
+             * Mapping Id
+             * Format: uuid
+             */
+            mapping_id: string;
+            /**
+             * Connector Id
+             * Format: uuid
+             */
+            connector_id: string;
+            /** Connector Name */
+            connector_name: string;
+            /** Connector Type */
+            connector_type: string;
+            /** Dataset */
+            dataset: string;
+            /** Source Field */
+            source_field: string;
+            /** Property Name */
+            property_name: string;
+            /** Status */
+            status: string;
+        };
+        /** MappingCreate */
+        MappingCreate: {
+            /**
+             * Connector Id
+             * Format: uuid
+             */
+            connector_id: string;
+            /** Dataset */
+            dataset: string;
+            /** Source Field */
+            source_field: string;
+            /**
+             * Concept Id
+             * Format: uuid
+             */
+            concept_id: string;
+            /** Property Name */
+            property_name: string;
+        };
+        /** MappingEdit */
+        MappingEdit: {
+            /**
+             * Concept Id
+             * Format: uuid
+             */
+            concept_id: string;
+            /** Property Name */
+            property_name: string;
+        };
+        /** MappingOut */
+        MappingOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Connector Id
+             * Format: uuid
+             */
+            connector_id: string;
+            /** Connector Name */
+            connector_name: string;
+            /** Connector Type */
+            connector_type: string;
+            /** Dataset */
+            dataset: string;
+            /** Source Field */
+            source_field: string;
+            /** Source Type */
+            source_type: string | null;
+            /** Field In Current Schema */
+            field_in_current_schema: boolean;
+            /**
+             * Concept Id
+             * Format: uuid
+             */
+            concept_id: string;
+            /** Concept Name */
+            concept_name: string;
+            /** Property Name */
+            property_name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "suggested" | "approved" | "rejected";
+            /** Confidence */
+            confidence: number | null;
+            /** Rationale */
+            rationale: string;
+            /** Suggested By */
+            suggested_by: string;
+            /** Reviewed By */
+            reviewed_by: string | null;
+            /** Reviewed At */
+            reviewed_at: string | null;
+            /** Review Note */
+            review_note: string | null;
+            /**
+             * Sample Values
+             * @default []
+             */
+            sample_values: unknown[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * MappingStatus
+         * @enum {string}
+         */
+        MappingStatus: "suggested" | "approved" | "rejected";
         /** Metric */
         Metric: {
             /** Key */
@@ -406,6 +1178,62 @@ export interface components {
             hint?: string | null;
             /** Available In */
             available_in?: string | null;
+        };
+        /** MongoConfig */
+        MongoConfig: {
+            /**
+             * Type
+             * @constant
+             */
+            type: "mongodb";
+            settings: components["schemas"]["MongoSettings"];
+            /** @default {} */
+            secrets: components["schemas"]["Secrets"];
+        };
+        /** MongoSettings */
+        MongoSettings: {
+            /** Host */
+            host: string;
+            /**
+             * Port
+             * @default 27017
+             */
+            port: number;
+            /** Database */
+            database: string;
+            /** Username */
+            username?: string | null;
+            /** Auth Source */
+            auth_source?: string | null;
+            /**
+             * Tls
+             * @default false
+             */
+            tls: boolean;
+            /**
+             * Timeout Seconds
+             * @default 10
+             */
+            timeout_seconds: number;
+        };
+        /** NodePosition */
+        NodePosition: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /** OntologyOut */
+        OntologyOut: {
+            /** Concepts */
+            concepts: components["schemas"]["ConceptOut"][];
+            /** Relationships */
+            relationships: components["schemas"]["RelationshipOut"][];
         };
         /** OrganizationOut */
         OrganizationOut: {
@@ -438,6 +1266,97 @@ export interface components {
             name?: string | null;
             settings?: components["schemas"]["WorkspaceSettings"] | null;
         };
+        /** Pagination */
+        Pagination: {
+            /**
+             * Type
+             * @default none
+             * @enum {string}
+             */
+            type: "none" | "page" | "next_link";
+            /**
+             * Page Param
+             * @default page
+             */
+            page_param: string;
+            /**
+             * Size Param
+             * @default page_size
+             */
+            size_param: string;
+            /**
+             * Page Size
+             * @default 50
+             */
+            page_size: number;
+            /**
+             * Total Pages Path
+             * @default total_pages
+             */
+            total_pages_path: string | null;
+            /** Total Path */
+            total_path?: string | null;
+            /**
+             * Next Path
+             * @default next
+             */
+            next_path: string | null;
+        };
+        /** PostgresConfig */
+        PostgresConfig: {
+            /**
+             * Type
+             * @constant
+             */
+            type: "postgres";
+            settings: components["schemas"]["PostgresSettings"];
+            /** @default {} */
+            secrets: components["schemas"]["Secrets"];
+        };
+        /** PostgresSettings */
+        PostgresSettings: {
+            /** Host */
+            host: string;
+            /**
+             * Port
+             * @default 5432
+             */
+            port: number;
+            /** Database */
+            database: string;
+            /** Username */
+            username: string;
+            /**
+             * Schema
+             * @default public
+             */
+            schema: string;
+            /**
+             * Sslmode
+             * @default prefer
+             * @enum {string}
+             */
+            sslmode: "disable" | "prefer" | "require" | "verify-ca" | "verify-full";
+            /**
+             * Timeout Seconds
+             * @default 10
+             */
+            timeout_seconds: number;
+        };
+        /** PreviewOut */
+        PreviewOut: {
+            /** Dataset */
+            dataset: string;
+            /** Records */
+            records: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Fetched At
+             * Format: date-time
+             */
+            fetched_at: string;
+        };
         /** ReadyOut */
         ReadyOut: {
             /** Status */
@@ -447,11 +1366,431 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /** RecordOut */
+        RecordOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Dataset */
+            dataset: string;
+            /** Source Key */
+            source_key: string;
+            /** Schema Version */
+            schema_version: number | null;
+            /** Payload */
+            payload: {
+                [key: string]: unknown;
+            };
+            /** Validation Status */
+            validation_status: string;
+            /** Validation Errors */
+            validation_errors: components["schemas"]["ValidationIssue"][];
+            /** Normalization Status */
+            normalization_status: string;
+            /** Normalized */
+            normalized: {
+                [key: string]: unknown;
+            } | null;
+            /** Normalization Issues */
+            normalization_issues: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Synced At
+             * Format: date-time
+             */
+            synced_at: string;
+        };
+        /** RecordPage */
+        RecordPage: {
+            /** Items */
+            items: components["schemas"]["RecordOut"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** RecordStats */
+        RecordStats: {
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
+            /**
+             * Valid
+             * @default 0
+             */
+            valid: number;
+            /**
+             * Invalid
+             * @default 0
+             */
+            invalid: number;
+            /**
+             * Normalized
+             * @default 0
+             */
+            normalized: number;
+            /**
+             * Incomplete
+             * @default 0
+             */
+            incomplete: number;
+        };
+        /** RelationshipCreate */
+        RelationshipCreate: {
+            /** Name */
+            name: string;
+            /**
+             * Cardinality
+             * @default one_to_many
+             * @enum {string}
+             */
+            cardinality: "one_to_one" | "one_to_many" | "many_to_many";
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Source Property */
+            source_property?: string | null;
+            /** Target Property */
+            target_property?: string | null;
+            /**
+             * Source Concept Id
+             * Format: uuid
+             */
+            source_concept_id: string;
+            /**
+             * Target Concept Id
+             * Format: uuid
+             */
+            target_concept_id: string;
+        };
+        /** RelationshipOut */
+        RelationshipOut: {
+            /** Name */
+            name: string;
+            /**
+             * Cardinality
+             * @default one_to_many
+             * @enum {string}
+             */
+            cardinality: "one_to_one" | "one_to_many" | "many_to_many";
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Source Property */
+            source_property?: string | null;
+            /** Target Property */
+            target_property?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Source Concept Id
+             * Format: uuid
+             */
+            source_concept_id: string;
+            /**
+             * Target Concept Id
+             * Format: uuid
+             */
+            target_concept_id: string;
+        };
+        /** RelationshipUpdate */
+        RelationshipUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Cardinality */
+            cardinality?: ("one_to_one" | "one_to_many" | "many_to_many") | null;
+            /** Description */
+            description?: string | null;
+            /** Source Property */
+            source_property?: string | null;
+            /** Target Property */
+            target_property?: string | null;
+        };
+        /** RestConfig */
+        RestConfig: {
+            /**
+             * Type
+             * @constant
+             */
+            type: "rest_api";
+            settings: components["schemas"]["RestSettings"];
+            /** @default {} */
+            secrets: components["schemas"]["Secrets"];
+        };
+        /** RestEndpoint */
+        RestEndpoint: {
+            /** Name */
+            name: string;
+            /** Path */
+            path: string;
+            /**
+             * Method
+             * @default GET
+             * @constant
+             */
+            method: "GET";
+            /** Records Path */
+            records_path?: string | null;
+            /** Id Field */
+            id_field?: string | null;
+            /**
+             * @default {
+             *       "type": "none",
+             *       "page_param": "page",
+             *       "size_param": "page_size",
+             *       "page_size": 50,
+             *       "total_pages_path": "total_pages",
+             *       "next_path": "next"
+             *     }
+             */
+            pagination: components["schemas"]["Pagination"];
+        };
+        /** RestSettings */
+        RestSettings: {
+            /** Base Url */
+            base_url: string;
+            /**
+             * Auth Type
+             * @default none
+             * @enum {string}
+             */
+            auth_type: "none" | "api_key" | "bearer";
+            /**
+             * Api Key Header
+             * @default X-API-Key
+             */
+            api_key_header: string;
+            /** Health Path */
+            health_path?: string | null;
+            /**
+             * Timeout Seconds
+             * @default 10
+             */
+            timeout_seconds: number;
+            /** Endpoints */
+            endpoints: components["schemas"]["RestEndpoint"][];
+        };
+        /** ReviewBody */
+        ReviewBody: {
+            /** Note */
+            note?: string | null;
+        };
         /**
          * Role
          * @enum {string}
          */
         Role: "admin" | "manager";
+        /** SchemaDetail */
+        SchemaDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Connector Id
+             * Format: uuid
+             */
+            connector_id: string;
+            /** Connector Name */
+            connector_name: string;
+            /** Connector Type */
+            connector_type: string;
+            /** Dataset */
+            dataset: string;
+            /** Kind */
+            kind: string;
+            /** Version */
+            version: number;
+            /** Origin */
+            origin: string;
+            /** Field Count */
+            field_count: number;
+            /** Key Fields */
+            key_fields: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+            /** Concept Name */
+            concept_name: string | null;
+            stats: components["schemas"]["RecordStats"];
+            /** Mappings */
+            mappings: {
+                [key: string]: number;
+            };
+            /** Fields */
+            fields: components["schemas"]["SchemaFieldOut"][];
+            /** Json Schema */
+            json_schema: {
+                [key: string]: unknown;
+            };
+            /** Versions */
+            versions: components["schemas"]["SchemaVersionOut"][];
+        };
+        /** SchemaEdit */
+        SchemaEdit: {
+            /** Fields */
+            fields: components["schemas"]["FieldEdit"][];
+        };
+        /** SchemaFieldOut */
+        SchemaFieldOut: {
+            /** Name */
+            name: string;
+            /** Type */
+            type: string;
+            /** Required */
+            required: boolean;
+            /**
+             * Nullable
+             * @default true
+             */
+            nullable: boolean;
+            /**
+             * Observed Types
+             * @default []
+             */
+            observed_types: string[];
+            /** Presence */
+            presence?: number | null;
+            mapping?: components["schemas"]["FieldMappingRef"] | null;
+        };
+        /** SchemaSummary */
+        SchemaSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Connector Id
+             * Format: uuid
+             */
+            connector_id: string;
+            /** Connector Name */
+            connector_name: string;
+            /** Connector Type */
+            connector_type: string;
+            /** Dataset */
+            dataset: string;
+            /** Kind */
+            kind: string;
+            /** Version */
+            version: number;
+            /** Origin */
+            origin: string;
+            /** Field Count */
+            field_count: number;
+            /** Key Fields */
+            key_fields: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+            /** Concept Name */
+            concept_name: string | null;
+            stats: components["schemas"]["RecordStats"];
+            /** Mappings */
+            mappings: {
+                [key: string]: number;
+            };
+        };
+        /** SchemaVersionOut */
+        SchemaVersionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Version */
+            version: number;
+            /** Origin */
+            origin: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Field Count */
+            field_count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+        };
+        /**
+         * Secrets
+         * @description Leave a value out (or null) to keep the stored one. Send an empty string to clear it.
+         */
+        Secrets: {
+            /** Password */
+            password?: string | null;
+            /** Api Key */
+            api_key?: string | null;
+            /** Token */
+            token?: string | null;
+        };
+        /** SuggestBody */
+        SuggestBody: {
+            /** Connector Id */
+            connector_id?: string | null;
+        };
+        /** SuggestOut */
+        SuggestOut: {
+            /** Created */
+            created: number;
+        };
+        /** SyncOut */
+        SyncOut: {
+            /** Datasets */
+            datasets: components["schemas"]["DatasetSyncResult"][];
+            /**
+             * Synced At
+             * Format: date-time
+             */
+            synced_at: string;
+            /** Truncated */
+            truncated: boolean;
+        };
+        /** TestOut */
+        TestOut: {
+            /** Ok */
+            ok: boolean;
+            status: components["schemas"]["ConnectorStatus"];
+            /** Message */
+            message: string;
+            /** Latency Ms */
+            latency_ms: number | null;
+            /** Details */
+            details: {
+                [key: string]: unknown;
+            };
+            /**
+             * Tested At
+             * Format: date-time
+             */
+            tested_at: string;
+        };
         /** TokenResponse */
         TokenResponse: {
             /** Access Token */
@@ -484,6 +1823,20 @@ export interface components {
             /** Last Login At */
             last_login_at: string | null;
         };
+        /** ValidateBody */
+        ValidateBody: {
+            /** Record */
+            record: {
+                [key: string]: unknown;
+            };
+        };
+        /** ValidateOut */
+        ValidateOut: {
+            /** Valid */
+            valid: boolean;
+            /** Errors */
+            errors: components["schemas"]["ValidationIssue"][];
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -497,6 +1850,20 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /** ValidationIssue */
+        ValidationIssue: {
+            /** Field */
+            field: string | null;
+            /** Kind */
+            kind: string;
+            /** Message */
+            message: string;
+        };
+        /**
+         * ValidationStatus
+         * @enum {string}
+         */
+        ValidationStatus: "valid" | "invalid";
         /** WorkspaceSettings */
         WorkspaceSettings: {
             /**
@@ -786,6 +2153,849 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConnectorStatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    configure_api_v1_connectors__connector_id__config_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connector_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostgresConfig"] | components["schemas"]["MongoConfig"] | components["schemas"]["RestConfig"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_connection_api_v1_connectors__connector_id__test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connector_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discover_api_v1_connectors__connector_id__discover_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connector_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscoverOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sync_api_v1_connectors__connector_id__sync_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connector_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_api_v1_connectors__connector_id__datasets__dataset__preview_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                connector_id: string;
+                dataset: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_schemas_api_v1_schemas_get: {
+        parameters: {
+            query?: {
+                connector_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_schema_api_v1_schemas__schema_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                schema_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_schema_api_v1_schemas__schema_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                schema_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SchemaEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SchemaDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    validate_record_api_v1_schemas__schema_id__validate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                schema_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ValidateBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_records_api_v1_records_get: {
+        parameters: {
+            query: {
+                connector_id: string;
+                dataset: string;
+                validation_status?: components["schemas"]["ValidationStatus"] | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_ontology_api_v1_ontology_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OntologyOut"];
+                };
+            };
+        };
+    };
+    get_concept_api_v1_ontology_concepts__concept_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                concept_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConceptOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_concept_api_v1_ontology_concepts__concept_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                concept_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_concept_api_v1_ontology_concepts__concept_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                concept_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConceptUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConceptOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_concept_api_v1_ontology_concepts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConceptCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConceptOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_layout_api_v1_ontology_layout_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LayoutUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_relationship_api_v1_ontology_relationships_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RelationshipCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelationshipOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_relationship_api_v1_ontology_relationships__rel_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_relationship_api_v1_ontology_relationships__rel_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rel_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RelationshipUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelationshipOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_mappings_api_v1_mappings_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["MappingStatus"] | null;
+                connector_id?: string | null;
+                concept_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_mapping_api_v1_mappings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MappingCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suggest_api_v1_mappings_suggest_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuggestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_mapping_api_v1_mappings__mapping_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mapping_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MappingEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_mapping_api_v1_mappings__mapping_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mapping_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReviewBody"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_mapping_api_v1_mappings__mapping_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mapping_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReviewBody"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_entities_api_v1_entities_get: {
+        parameters: {
+            query: {
+                concept: string;
+                include_incomplete?: boolean;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntityPage"];
                 };
             };
             /** @description Validation Error */

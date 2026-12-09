@@ -13,7 +13,10 @@ from app.modules.auth.router import router as auth_router
 from app.modules.connectors.router import router as connectors_router
 from app.modules.dashboard.router import router as dashboard_router
 from app.modules.health.router import router as health_router
+from app.modules.ontology.router import router as ontology_router
 from app.modules.organizations.router import router as org_router
+from app.modules.schema_registry.router import router as schema_router
+from app.modules.semantic.router import router as semantic_router
 
 log = logging.getLogger("nexora.http")
 
@@ -42,7 +45,8 @@ def create_app() -> FastAPI:
     install_error_handlers(app)
 
     api = APIRouter(prefix="/api/v1")
-    for r in (health_router, auth_router, org_router, dashboard_router, connectors_router, audit_router):
+    for r in (health_router, auth_router, org_router, dashboard_router, connectors_router, schema_router,
+              ontology_router, semantic_router, audit_router):
         api.include_router(r)
     app.include_router(api)
     return app

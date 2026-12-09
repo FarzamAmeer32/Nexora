@@ -1,0 +1,14 @@
+[
+  {"invoiceNumber": "INV-9001", "accountHolderId": "C-1001", "amountDue": 60000,  "currency": "PKR", "status": "paid",           "issuedOn": "2026-01-12", "dueDate": "2026-02-11"},
+  {"invoiceNumber": "INV-9002", "accountHolderId": "C-1001", "amountDue": 55000,  "currency": "PKR", "status": "unpaid",         "issuedOn": "2026-02-16", "dueDate": "2026-03-18"},
+  {"invoiceNumber": "INV-9003", "accountHolderId": "C-1002", "amountDue": 150000, "currency": "PKR", "status": "paid",           "issuedOn": "2026-01-24", "dueDate": "2026-02-23"},
+  {"invoiceNumber": "INV-9004", "accountHolderId": "C-1003", "amountDue": 25000,  "currency": "PKR", "status": "unpaid",         "issuedOn": "2026-03-05", "dueDate": "2026-04-04"},
+  {"invoiceNumber": "INV-9005", "accountHolderId": "C-1004", "amountDue": 90000,  "currency": "PKR", "status": "unpaid",         "issuedOn": "2026-02-03", "dueDate": "2026-03-05"},
+  {"invoiceNumber": "INV-9006", "accountHolderId": "C-1004", "amountDue": 120000, "currency": "PKR", "status": "unpaid",         "issuedOn": "2026-05-10", "dueDate": "2026-06-09"},
+  {"invoiceNumber": "INV-9007", "accountHolderId": "C-1005", "amountDue": 18000,  "currency": "PKR", "status": "unpaid",         "issuedOn": "2026-08-22", "dueDate": "2026-09-21"},
+  {"invoiceNumber": "INV-9008", "accountHolderId": "C-1007", "amountDue": 101000, "currency": "PKR", "status": "partially_paid", "issuedOn": "2026-06-13", "dueDate": "2026-07-13"},
+  {"invoiceNumber": "INV-9009", "accountHolderId": "C-1008", "amountDue": 45000,  "currency": "PKR", "status": "unpaid",         "issuedOn": "2026-07-02", "dueDate": "2026-08-01"},
+  {"invoiceNumber": "INV-9010", "accountHolderId": "C-1010", "amountDue": 75000,  "currency": "PKR", "status": "paid",           "issuedOn": "2026-07-17", "dueDate": "2026-08-16"},
+  {"invoiceNumber": "INV-9011", "accountHolderId": "C-1010", "amountDue": 40000,  "currency": "PKR", "status": "unpaid",         "issuedOn": "2026-08-04", "dueDate": "2026-09-03"},
+  {"invoiceNumber": "INV-9012", "accountHolderId": "C-1002",                       "currency": "PKR", "status": "unpaid",         "issuedOn": "2026-09-10", "dueDate": "2026-10-10"}
+]

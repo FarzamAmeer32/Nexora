@@ -5,8 +5,12 @@ def test_dashboard_summary_is_honest(client, admin_headers):
     metrics = {m["key"]: m for m in body["metrics"]}
     assert metrics["connected_sources"]["value"] == 0
     assert metrics["connected_sources"]["origin"] == "live"
-    assert metrics["validated_records"]["origin"] == "not_available"
-    assert metrics["validated_records"]["value"] is None
+    # v0.2: validation and ontology metrics are live counts, not placeholders.
+    assert metrics["validated_records"]["origin"] == "live"
+    assert metrics["validated_records"]["value"] == 0
+    assert metrics["ontology_concepts"] == {**metrics["ontology_concepts"], "value": 3, "origin": "live"}
+    assert metrics["active_workflows"]["origin"] == "not_available"
+    assert body["data_overview"]["approved_mappings"] == 0
     assert len(body["connector_health"]) == 3
     assert body["recent_agent_runs"]["items"] == []
     assert any(a["action"] == "auth.login" for a in body["recent_activity"])

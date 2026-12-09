@@ -3,12 +3,13 @@ def test_lists_three_unconfigured_connectors(client, admin_headers):
     assert r.status_code == 200
     items = r.json()
     assert sorted(c["type"] for c in items) == ["mongodb", "postgres", "rest_api"]
-    # No fake success: nothing is connected in v0.1.
+    # No fake success: nothing is connected until an admin configures and tests it.
     assert all(c["status"] == "not_configured" for c in items)
     for c in items:
         actions = {a["key"]: a for a in c["actions"]}
-        assert actions["configure"]["enabled"] is False and actions["configure"]["reason"]
-        assert actions["test"]["enabled"] is False
+        assert actions["configure"]["enabled"] is True
+        assert actions["test"]["enabled"] is False and "Configure" in actions["test"]["reason"]
+        assert actions["sync"]["enabled"] is False
 
 
 def test_connector_status(client, admin_headers):
@@ -33,5 +34,4 @@ def test_secret_settings_never_returned(client, other_headers):
 
 def test_manager_sees_admin_only_reason(client, manager_headers):
     c = client.get("/api/v1/connectors", headers=manager_headers).json()[0]
-    configure = next(a for a in c["actions"] if a["key"] == "configure")
-    assert "administrators" in configure["reason"]
+    assert all(not a["enabled"] and "administrators" in a["reason"] for a in c["actions"])
