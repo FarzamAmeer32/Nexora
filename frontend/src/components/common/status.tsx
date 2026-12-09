@@ -10,10 +10,17 @@ const STATUS: Record<Connector['status'], { label: string; variant: 'success' | 
   not_configured: { label: 'Not configured', variant: 'muted' },
 }
 
-export function ConnectorStatusBadge({ status }: { status: Connector['status'] }) {
+const DARK_TONE: Record<Connector['status'], string> = {
+  connected: 'border-emerald-300/25 bg-emerald-300/10 text-emerald-200',
+  failed: 'border-red-300/25 bg-red-300/10 text-red-200',
+  untested: 'border-amber-300/25 bg-amber-300/10 text-amber-200',
+  not_configured: 'border-white/15 bg-white/[0.06] text-white/70',
+}
+
+export function ConnectorStatusBadge({ status, tone = 'light' }: { status: Connector['status']; tone?: 'light' | 'dark' }) {
   const s = STATUS[status]
   return (
-    <Badge variant={s.variant}>
+    <Badge variant={s.variant} className={tone === 'dark' ? DARK_TONE[status] : undefined}>
       <span className={`h-1.5 w-1.5 rounded-full bg-current ${status === 'connected' ? 'shadow-[0_0_6px_currentColor]' : ''}`} aria-hidden />
       {s.label}
     </Badge>
