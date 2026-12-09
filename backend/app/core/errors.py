@@ -51,3 +51,8 @@ def install_error_handlers(app: FastAPI) -> None:
             status_code=500,
             content={"error": {"code": "internal_error", "message": "Something went wrong. Please try again."}},
         )
+
+
+class ConflictError(AppError):
+    status_code = 409
+    code = "conflict"
