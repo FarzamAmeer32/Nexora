@@ -2,7 +2,7 @@
 
 Nexora connects business systems, maps their data to a shared business ontology, and lets an AI agent answer questions through governed, read-only tools, with sources for every answer.
 
-**Current release: v0.1 Foundation.** It includes the application shell, authentication foundation, organization workspace, connector catalog, dashboard and audit log. Data connectors and the ontology arrive in v0.2, and the AI agent in v0.3. See [Roadmap](#roadmap).
+**Current release: v0.2 Integration & Semantic Layer.** Nexora connects to a PostgreSQL database, a MongoDB store and a REST API, registers and validates their schemas, maps their fields to a shared ontology (Customer, Order, Invoice) after administrator approval, and normalizes the records into canonical entities with full lineage. The AI agent arrives in v0.3. See [Roadmap](#roadmap).
 
 ![Dashboard](docs/screenshots/01-dashboard.png)
 
@@ -21,10 +21,22 @@ docker compose up --build
 | Web app | http://localhost:8080 |
 | API | http://localhost:8000/api/v1 |
 | API docs (OpenAPI) | http://localhost:8000/docs |
+| Demo customer database (PostgreSQL) | localhost:5433 |
+| Demo order store (MongoDB) | localhost:27017 |
+| Demo invoice API (REST) | http://localhost:8081 |
 
 When the backend starts, it runs database migrations. If `SEED_ON_START=true`, it also seeds development data. Sign in with the `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` or `SEED_MANAGER_EMAIL` / `SEED_MANAGER_PASSWORD` values from your `.env`.
 
-> **Development data.** The seed script creates a demo organization ("Nexora Demo Organization"), an administrator, a manager and three unconfigured connectors. It creates no fake connection statuses or metrics. It refuses to run when `APP_ENV=production`.
+> **Development data.** The seed script creates a demo organization ("Nexora Demo Organization"), an administrator, a manager, the three connectors and the MVP ontology. With `SEED_DEMO_CONNECTORS=true` it pre-fills the connectors with the demo sources' settings from `.env`, but leaves them **untested**: nothing is marked connected until a real test passes. It refuses to run when `APP_ENV=production`.
+>
+> The three demo sources in `demo-sources/` are separate systems with their own data and different field names (`client_id`, `client_ref`, `accountHolderId`...). Nexora connects to them with read-only accounts. A few records are deliberately invalid so validation has something to catch.
+
+### Demo walkthrough (about 2 minutes)
+
+1. Sign in as the administrator and open **Integrations**. For each connector: **Test connection**, **Discover schema**, **Sync records**.
+2. Open **Ontology Studio → Mappings**. Review the suggested field mappings (each states why it was suggested), then approve, edit or reject them. "Approve high-confidence" approves the 90%+ suggestions in one go.
+3. Open **Data Sources** to see each dataset's schema, the invalid records with their errors, and the original record next to its normalized form.
+4. Open **Ontology Studio → Graph** to edit concepts, aliases, properties and relationships. The **Dashboard** shows the whole pipeline with live counts.
 
 ## Local development (without Docker for the app)
 
@@ -59,6 +71,14 @@ TEST_DATABASE_URL=postgresql+psycopg://u:p@localhost:5432/nexora_test python -m 
 
 Tests drop and recreate every table, so never point `TEST_DATABASE_URL` at a database you care about.
 
+Connector integration tests run against the real demo sources. Start them with `docker compose up -d customers-db orders-db invoice-api`, then:
+
+```bash
+RUN_INTEGRATION=1 CUSTOMERS_DB_HOST=localhost CUSTOMERS_DB_PORT=5433 ORDERS_MONGO_HOST=localhost \
+  INVOICE_API_BASE_URL=http://localhost:8081 \
+  CUSTOMERS_DB_PASSWORD=... ORDERS_MONGO_PASSWORD=... INVOICE_API_KEY=... python -m pytest
+```
+
 Frontend checks: `npm run typecheck`, `npm run lint`, `npm run build`.
 
 ## Architecture
@@ -68,12 +88,15 @@ frontend/   React + TypeScript + Vite + Tailwind CSS + shadcn/ui + React Router 
 backend/    FastAPI + SQLAlchemy 2 + Alembic + Pydantic
   app/core/       config (env-based), security (bcrypt, JWT), logging with secret redaction, error handling, auth dependencies
   app/db/         engine/session, models (every org-owned table has organization_id)
-  app/modules/    auth, organizations, connectors, dashboard, audit, health
+  app/integrations/  read-only connector adapters: postgres, mongodb, rest_api (test, discover, fetch)
+  app/modules/    auth, organizations, connectors, schema_registry, ontology, semantic (mappings + normalization), dashboard, audit, health
   alembic/        migrations
   scripts/seed.py reproducible development seed
   tests/          pytest API tests
-docker-compose.yml  platform-db (Postgres 16), backend, frontend (nginx serving the build and proxying /api)
-docs/screenshots/   v0.1 screenshots
+demo-sources/   demo customer database, order store and invoice API (local development data only)
+docker-compose.yml  platform-db (Postgres 16), backend, frontend (nginx serving the build and proxying /api), plus the three demo sources
+docs/screenshots/   screenshots of every page
+docs/reports/       completion report for each release
 ```
 
 Design rules in place from v0.1:
@@ -84,9 +107,18 @@ Design rules in place from v0.1:
 - Logs pass through a redaction filter that masks passwords, tokens, API keys and connection-string credentials.
 - Audit events are append-only. The API has no update or delete routes for them.
 
+How the v0.2 data layer works:
+
+- **Connectors are read-only.** PostgreSQL sessions run with `default_transaction_read_only` and a statement timeout; MongoDB only runs `find()` with a limit; the REST connector only sends `GET`, only to paths on the configured host, never follows redirects, and times out. No connector accepts a query from outside: callers can only name a discovered dataset.
+- **Secrets** (database passwords, API keys, tokens) are encrypted at rest with a key derived from `CONNECTOR_SECRET_KEY`. The API never returns them, only which ones are set.
+- **Schema registry.** Discovery turns each table, collection or endpoint into a versioned JSON Schema. A new version is created only when the fields change, or when an administrator edits the rules (types and required flags), which re-validates the stored records.
+- **Validation.** Every synced record is checked against its schema. Missing required fields and wrong types are recorded per record. The original payload is always kept unchanged.
+- **Mappings.** A rule-based matcher (no LLM) suggests which concept a dataset represents and which property each field maps to, using concept names, aliases and a synonym table, and states why. Suggestions do nothing until an administrator approves them. A dataset maps to one concept.
+- **Normalization.** Only approved mappings are used. Values are converted strictly to the property type (identifiers are trimmed and upper-cased, numbers must look like numbers, dates must be ISO dates). Anything that does not convert is reported, not guessed. Each canonical record keeps its source connector, dataset, source key and the source field behind every value.
+
 The full plan, covering the MCP gateway, LangGraph agent and the four-day roadmap, is in the project's architecture doc.
 
-## API (v0.1)
+## API
 
 All routes are under `/api/v1`. Every route except health and login needs `Authorization: Bearer <token>`.
 
@@ -104,6 +136,24 @@ All routes are under `/api/v1`. Every route except health and login needs `Autho
 | GET | /connectors/{id} | signed in | One connector |
 | GET | /connectors/{id}/status | signed in | Connector status |
 | GET | /audit | admin | Paginated audit log |
+| PUT | /connectors/{id}/config | admin | Save connection settings; secrets are write-only |
+| POST | /connectors/{id}/test | admin | Test the connection (marks connected or failed) |
+| POST | /connectors/{id}/discover | admin | Discover datasets, register schemas, suggest mappings |
+| POST | /connectors/{id}/sync | admin | Fetch, validate, store and normalize records |
+| GET | /connectors/{id}/datasets/{dataset}/preview | admin | Read a few records live from the source |
+| GET | /schemas, /schemas/{id} | signed in | Registered schemas with versions, fields, mappings and record counts |
+| PATCH | /schemas/{id} | admin | Edit field types and required flags (new version, re-validates) |
+| POST | /schemas/{id}/validate | signed in | Validate a sample record without storing it |
+| GET | /records | admin | Stored records with original payload, validation errors and normalized form |
+| GET | /ontology | signed in | Concepts (with mapped fields) and relationships |
+| POST, PATCH, DELETE | /ontology/concepts[/{id}] | admin | Manage concepts, aliases and properties (deletes are refused while in use) |
+| POST, PATCH, DELETE | /ontology/relationships[/{id}] | admin | Manage relationships and their join properties |
+| PUT | /ontology/layout | admin | Save concept positions on the canvas |
+| GET, POST | /mappings | signed in / admin | List mappings; add a mapping for an unmapped field |
+| POST | /mappings/suggest | admin | Re-run suggestions (never touches reviewed mappings) |
+| PATCH | /mappings/{id} | admin | Change the target (goes back to awaiting review) |
+| POST | /mappings/{id}/approve, /reject | admin | Approve, reject, or revoke an approved mapping |
+| GET | /entities?concept=Customer | signed in | Canonical records of a concept, built only from approved mappings |
 
 ## Environment variables
 
@@ -123,17 +173,19 @@ secrets:
 
 | Release | Scope |
 | --- | --- |
-| v0.1 Foundation | App shell, 8 pages, auth foundation, org workspace, connector catalog, dashboard, audit log |
-| v0.2 Integration & Semantic Layer | PostgreSQL, MongoDB and REST connectors, schema registry and validation, normalization, Ontology Studio, mapping approval |
+| v0.1 Foundation (done) | App shell, 8 pages, auth foundation, org workspace, connector catalog, dashboard, audit log |
+| v0.2 Integration & Semantic Layer (done) | PostgreSQL, MongoDB and REST connectors, schema registry and validation, normalization, Ontology Studio, mapping approval |
 | v0.3 AI Agent | MCP server and gateway with 3 read-only tools, LangGraph agent, xAI Grok LLM provider with a mock mode, chat, the high-value unpaid-invoice workflow |
 | v1.0 MVP | Complete auth and RBAC, tenant isolation tests, tool governance, audit UI, hardening, production Compose, full documentation |
 
-## Known limitations (v0.1)
+## Known limitations (v0.2)
 
-- Connectors cannot be configured or tested yet. Their buttons are disabled and explain why (v0.2).
-- Validated records, ontology concepts and active workflows show "Available in v0.x" instead of a number.
-- Data Sources, Ontology Studio, AI Agent and Workflows are placeholder pages that describe what arrives next.
-- Tokens are stateless JWTs stored in the browser. Logout does not revoke a token on the server, and there is no refresh token yet (v1.0).
-- Role checks exist on the backend for admin-only routes (`PATCH /org`, `/audit`). The full permission matrix lands in v1.0.
-- The shadcn/ui components live in `frontend/src/components/ui`. The build environment could not reach the shadcn registry, so they were written by hand in the same style. `components.json` is present, so `npx shadcn add` works once the registry is reachable.
-- The frontend bundle is about 520 kB (164 kB gzipped). Route-level code splitting is planned.
+- Sync is on demand (the Sync records button or API). There is no schedule yet, and each dataset is capped at `SYNC_MAX_RECORDS_PER_DATASET` records per sync.
+- Sync reads full datasets; there is no incremental sync. Records that disappear from the source are removed on the next sync.
+- Mapping suggestions are rule-based and English-only. Unusual field names need a manual mapping ("Map a field").
+- Each dataset maps to one concept. Splitting one table across several concepts is not supported.
+- The REST connector supports API key and bearer authentication, not OAuth.
+- An administrator can point a connector at any host the backend can reach. Restricting outbound hosts is planned for v1.0 hardening.
+- From v0.1: tokens are stateless JWTs with no server-side revocation or refresh token, and the full permission matrix lands in v1.0. Managers can view connectors, schemas, the ontology and canonical entities, but not raw source records.
+- The AI Agent and Workflows pages describe what arrives in v0.3.
+- The frontend bundle is about 950 kB (300 kB gzipped), mostly React Flow. Route-level code splitting is planned.
