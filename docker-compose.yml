@@ -32,6 +32,56 @@ services:
       - "${BACKEND_PORT:-8000}:8000"
     restart: unless-stopped
 
+  # ---- Demo data sources (local development data only) ----
+  # Three separate systems that Nexora connects to as an outside client,
+  # through the connectors configured on the Integrations page.
+
+  customers-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${CUSTOMERS_DB_ADMIN_USER:-crm_admin}
+      POSTGRES_PASSWORD: ${CUSTOMERS_DB_ADMIN_PASSWORD:?set CUSTOMERS_DB_ADMIN_PASSWORD in .env}
+      POSTGRES_DB: ${CUSTOMERS_DB_NAME:-crm}
+      CUSTOMERS_DB_READER_PASSWORD: ${CUSTOMERS_DB_PASSWORD:?set CUSTOMERS_DB_PASSWORD in .env}
+    ports:
+      - "${CUSTOMERS_DB_HOST_PORT:-5433}:5432"
+    volumes:
+      - customers-db-data:/var/lib/postgresql/data
+      - ./demo-sources/customers-db:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  orders-db:
+    image: mongo:7
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${ORDERS_MONGO_ADMIN_USER:-mongo_admin}
+      MONGO_INITDB_ROOT_PASSWORD: ${ORDERS_MONGO_ADMIN_PASSWORD:?set ORDERS_MONGO_ADMIN_PASSWORD in .env}
+      ORDERS_MONGO_READER_USER: ${ORDERS_MONGO_USER:-nexora_reader}
+      ORDERS_MONGO_READER_PASSWORD: ${ORDERS_MONGO_PASSWORD:?set ORDERS_MONGO_PASSWORD in .env}
+    ports:
+      - "${ORDERS_MONGO_HOST_PORT:-27017}:27017"
+    volumes:
+      - orders-db-data:/data/db
+      - ./demo-sources/orders-db:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  invoice-api:
+    build: ./demo-sources/invoice-api
+    environment:
+      INVOICE_API_KEY: ${INVOICE_API_KEY:?set INVOICE_API_KEY in .env}
+    ports:
+      - "${INVOICE_API_HOST_PORT:-8081}:8000"
+    restart: unless-stopped
+
   frontend:
     build: ./frontend
     depends_on:
@@ -43,3 +93,5 @@ services:
 
 volumes:
   platform-db-data:
+  customers-db-data:
+  orders-db-data:
