@@ -10,7 +10,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
-import { api, type Organization } from '@/lib/api/client'
+import { api, type AgentSettings, type Organization } from '@/lib/api/client'
 import { formatDateTime } from '@/lib/utils'
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
@@ -99,6 +99,41 @@ export function SettingsPage() {
           </div>
         </section>
       </div>
+      <AgentSettingsCard />
     </div>
   )
+}
+
+function AgentSettingsCard() {
+  const q = useQuery({ queryKey: ['agent', 'settings'], queryFn: () => api<AgentSettings>('/agent/settings') })
+  const d = q.data
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>AI agent</CardTitle>
+        <CardDescription>Set through environment variables (LLM_PROVIDER, LLM_MODEL, LLM_API_KEY…) so keys never pass through the browser.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        {q.isError && <ErrorState message={(q.error as Error).message} onRetry={() => q.refetch()} />}
+        {q.isLoading && <Skeleton className="h-24" />}
+        {d && (
+          <dl className="grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2 xl:grid-cols-3">
+            <Item label="Provider">{d.llm.provider === 'mock' ? 'Mock (rule-based)' : d.llm.provider}</Item>
+            <Item label="Model"><span className="font-mono text-xs">{d.llm.model}</span></Item>
+            <Item label="API key">{d.llm.provider === 'mock' ? 'Not needed' : d.llm.api_key_configured ? <Badge variant="success">Configured</Badge> : <Badge variant="destructive">Missing</Badge>}</Item>
+            <Item label="Temperature">{d.llm.temperature}</Item>
+            <Item label="Max output tokens">{d.llm.max_tokens}</Item>
+            <Item label="Tool calls per run">{d.max_tool_calls_per_run}</Item>
+            <Item label="Records per tool call">{d.max_records_per_tool_call}</Item>
+            <Item label="Unpaid statuses"><span className="font-mono text-xs">{d.unpaid_invoice_statuses.join(', ')}</span></Item>
+            <Item label="MCP endpoint"><code className="rounded-md border border-border bg-muted px-2 py-0.5 font-mono text-xs">{d.mcp_http_enabled ? `${d.mcp_http_path} on the API server` : 'Off'}</code></Item>
+          </dl>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
+function Item({ label, children }: { label: string; children: React.ReactNode }) {
+  return <div className="space-y-1"><dt className="text-xs text-muted-foreground">{label}</dt><dd>{children}</dd></div>
 }

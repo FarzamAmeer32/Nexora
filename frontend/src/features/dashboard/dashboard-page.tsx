@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Skeleton } from '@/components/ui/skeleton'
 import { api, type DashboardSummary, type Metric } from '@/lib/api/client'
 import { cn, formatDateTime, timeAgo } from '@/lib/utils'
+import { RunStatusBadge } from '@/features/agent/run-view'
 
 const ACTION_LABEL: Record<string, string> = {
   'auth.login': 'Signed in', 'auth.logout': 'Signed out', 'system.seed': 'Workspace seeded', 'org.update': 'Updated organization settings',
@@ -19,6 +20,7 @@ const ACTION_LABEL: Record<string, string> = {
   'mapping.revoke': 'Revoked a mapping', 'mapping.edit': 'Edited a mapping', 'mapping.create': 'Added a mapping', 'mapping.suggest': 'Requested mapping suggestions',
   'ontology.concept.create': 'Added a concept', 'ontology.concept.update': 'Edited a concept', 'ontology.concept.delete': 'Deleted a concept',
   'ontology.relationship.create': 'Added a relationship', 'ontology.relationship.update': 'Edited a relationship', 'ontology.relationship.delete': 'Deleted a relationship',
+  'agent.run': 'Asked the agent a question', 'mcp.tool_call': 'Called a data lookup tool', 'workflow.update': 'Changed a workflow',
 }
 
 function PipelineCard({ data }: { data: DashboardSummary }) {
@@ -195,11 +197,28 @@ export function DashboardPage() {
 
       <Card>
         <CardHeader className="flex-row items-start justify-between">
-          <div className="space-y-1"><CardTitle>Recent agent runs</CardTitle><CardDescription>Questions answered by the AI agent, with tools and sources used.</CardDescription></div>
-          <Badge variant="secondary" className="font-mono text-[11px]">Coming in {q.data?.recent_agent_runs.available_in ?? 'v0.3'}</Badge>
+          <div className="space-y-1"><CardTitle>Recent agent runs</CardTitle><CardDescription>Questions answered by the AI agent, with their status and result.</CardDescription></div>
+          <Button asChild variant="outline" size="sm"><Link to="/agent"><Bot />Ask the agent</Link></Button>
         </CardHeader>
         <CardContent>
-          <EmptyState icon={Bot} title="No agent runs yet" description={`The AI agent arrives in ${q.data?.recent_agent_runs.available_in ?? 'v0.3'}. Each run will appear here with its tools, sources and status.`} />
+          {q.isLoading && <Skeleton className="h-24 rounded-xl" />}
+          {q.data && q.data.recent_agent_runs.items.length === 0 && (
+            <EmptyState icon={Bot} title="No agent runs yet" description="Ask a question on the AI Agent page or run the workflow. Each run appears here with its status and result." />
+          )}
+          {q.data && q.data.recent_agent_runs.items.length > 0 && (
+            <ul className="divide-y divide-border/70">
+              {q.data.recent_agent_runs.items.map((r) => (
+                <li key={r.id} className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{r.question}</p>
+                    <p className="text-xs text-muted-foreground">{r.trigger === 'workflow' ? 'Workflow' : 'Chat'} · {r.actor_label} · {timeAgo(r.started_at)}{r.duration_ms != null ? ` · ${r.duration_ms} ms` : ''}</p>
+                  </div>
+                  {r.matched != null && <Badge variant="outline" className="tabular">{r.matched} matched</Badge>}
+                  <RunStatusBadge status={r.status} />
+                </li>
+              ))}
+            </ul>
+          )}
         </CardContent>
       </Card>
     </div>
