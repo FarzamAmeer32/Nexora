@@ -10,7 +10,7 @@ class Settings(BaseSettings):
 
     app_name: str = "Nexora"
     app_env: str = Field(default="development", description="development | test | production")
-    app_version: str = "0.2.0"
+    app_version: str = "0.3.0"
 
     database_url: str = "postgresql+psycopg://nexora:nexora@localhost:5432/nexora_platform"
 
@@ -48,7 +48,27 @@ class Settings(BaseSettings):
     invoice_api_base_url: str | None = None
     invoice_api_key: SecretStr | None = None
 
+    # LLM used by the agent. "mock" is deterministic and needs no key; "xai" calls Grok.
+    llm_provider: str = Field(default="mock", description="mock | xai")
+    llm_model: str = "grok-4"
+    llm_base_url: str = "https://api.x.ai/v1"
+    llm_api_key: SecretStr | None = None
+    llm_temperature: float = 0.0
+    llm_max_tokens: int = 1024
+    llm_timeout_seconds: float = 30.0
+
+    # Agent and MCP tool limits.
+    agent_max_tool_calls: int = 12
+    mcp_tool_max_limit: int = 500
+    mcp_http_enabled: bool = True
+    # Invoice statuses that count as "unpaid" (money still owed), compared case-insensitively.
+    unpaid_invoice_statuses: str = "unpaid,overdue,partially_paid"
+
     log_level: str = "INFO"
+
+    @property
+    def unpaid_status_set(self) -> set[str]:
+        return {v.strip().lower() for v in self.unpaid_invoice_statuses.split(",") if v.strip()}
 
     @property
     def cors_origin_list(self) -> list[str]:
