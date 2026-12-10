@@ -6,7 +6,7 @@ import { api, ApiError } from './client'
 export const useIsAdmin = () => useAuth().user?.role === 'admin'
 
 /** Data that depends on connectors, schemas, records, ontology or mappings. */
-const DATA_KEYS = [['connectors'], ['schemas'], ['schema'], ['records'], ['ontology'], ['mappings'], ['entities'], ['dashboard'], ['audit']]
+const DATA_KEYS = [['connectors'], ['schemas'], ['schema'], ['records'], ['ontology'], ['mappings'], ['entities'], ['dashboard'], ['audit'], ['agent'], ['workflows']]
 
 export function useInvalidateData() {
   const qc = useQueryClient()

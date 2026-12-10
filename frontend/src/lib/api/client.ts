@@ -25,6 +25,16 @@ export type Relationship = Schemas['RelationshipOut']
 export type Mapping = Schemas['MappingOut']
 export type EntityPage = Schemas['EntityPage']
 export type DataOverview = Schemas['DataOverview']
+export type AgentRun = Schemas['RunOut']
+export type RunSummary = Schemas['RunSummary']
+export type ToolInvocation = Schemas['ToolInvocationOut']
+export type Conversation = Schemas['ConversationOut']
+export type ConversationDetail = Schemas['ConversationDetail']
+export type ChatResponse = Schemas['ChatResponse']
+export type AgentSettings = Schemas['AgentSettingsOut']
+export type McpTool = Schemas['ToolOut']
+export type Workflow = Schemas['WorkflowOut']
+export type AgentRunItem = Schemas['AgentRunItem']
 
 const TOKEN_KEY = 'nexora.token'
 

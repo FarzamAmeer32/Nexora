@@ -260,3 +260,106 @@ class SemanticMapping(IdMixin, TimestampMixin, Base):
     reviewed_by: Mapped[str | None] = mapped_column(String(320), nullable=True)
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     review_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+# ---------------------------------------------------------------------------
+# v0.3: AI agent runs, MCP tool invocations, conversations and workflows
+# ---------------------------------------------------------------------------
+
+
+class RunStatus(str, enum.Enum):
+    running = "running"
+    succeeded = "succeeded"   # every source needed answered and the answer is grounded
+    partial = "partial"       # answered, but a source failed or records had to be excluded
+    failed = "failed"         # the agent could not produce an answer
+
+
+class Conversation(IdMixin, TimestampMixin, Base):
+    """A chat thread. Each question in it is one AgentRun."""
+
+    __tablename__ = "conversations"
+    __table_args__ = (Index("ix_conversation_org_user", "organization_id", "user_id", "updated_at"),)
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+
+
+class Workflow(IdMixin, TimestampMixin, Base):
+    """A reusable, parameterised question the agent answers the same way every time."""
+
+    __tablename__ = "workflows"
+    __table_args__ = (UniqueConstraint("organization_id", "key", name="uq_workflow_org_key"),)
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    key: Mapped[str] = mapped_column(String(80), nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    intent: Mapped[str] = mapped_column(String(80), nullable=False)
+    parameters: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+
+
+class AgentRun(IdMixin, Base):
+    __tablename__ = "agent_runs"
+    __table_args__ = (Index("ix_agent_run_org_started", "organization_id", "started_at"),)
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    user_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    actor_label: Mapped[str] = mapped_column(String(320), nullable=False)
+    conversation_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("conversations.id", ondelete="CASCADE"), nullable=True, index=True
+    )
+    workflow_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("workflows.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    trigger: Mapped[str] = mapped_column(String(20), nullable=False, default="chat")  # chat | workflow
+    question: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[RunStatus] = mapped_column(
+        Enum(RunStatus, name="run_status", native_enum=False, length=20), nullable=False, default=RunStatus.running
+    )
+    intent: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    steps: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    answer: Mapped[str | None] = mapped_column(Text, nullable=True)
+    answer_source: Mapped[str | None] = mapped_column(String(20), nullable=True)  # llm | template
+    result: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    sources: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    warnings: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    llm_provider: Mapped[str] = mapped_column(String(40), nullable=False)
+    llm_model: Mapped[str] = mapped_column(String(80), nullable=False)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    duration_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class ToolInvocation(IdMixin, Base):
+    """One MCP tool call, from the agent or from an external MCP client. Append-only."""
+
+    __tablename__ = "tool_invocations"
+    __table_args__ = (Index("ix_tool_invocation_org_created", "organization_id", "created_at"),)
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    run_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("agent_runs.id", ondelete="CASCADE"), nullable=True, index=True
+    )
+    user_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    actor_label: Mapped[str] = mapped_column(String(320), nullable=False)
+    channel: Mapped[str] = mapped_column(String(20), nullable=False, default="agent")  # agent | mcp_http
+    tool_name: Mapped[str] = mapped_column(String(80), nullable=False)
+    arguments: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    status: Mapped[str] = mapped_column(String(20), nullable=False)  # success | error | denied
+    error_code: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    record_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    sources: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    duration_ms: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)

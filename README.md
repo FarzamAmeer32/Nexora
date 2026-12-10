@@ -2,9 +2,9 @@
 
 Nexora connects business systems, maps their data to a shared business ontology, and lets an AI agent answer questions through governed, read-only tools, with sources for every answer.
 
-**Current release: v0.2 Integration & Semantic Layer.** Nexora connects to a PostgreSQL database, a MongoDB store and a REST API, registers and validates their schemas, maps their fields to a shared ontology (Customer, Order, Invoice) after administrator approval, and normalizes the records into canonical entities with full lineage. The AI agent arrives in v0.3. See [Roadmap](#roadmap).
+**Current release: v0.3 AI Agent.** Nexora connects to a PostgreSQL database, a MongoDB store and a REST API, validates their records, maps them to a shared ontology (Customer, Order, Invoice) after administrator approval, and answers business questions through an AI agent. The agent is a LangGraph flow that reads data only through three read-only MCP tools, does every calculation in backend code, and shows the source records behind each number. See [Roadmap](#roadmap).
 
-![Dashboard](docs/screenshots/01-dashboard.png)
+![AI Agent](docs/screenshots/05-agent.png)
 
 ## Quick start (Docker)
 
@@ -37,6 +37,8 @@ When the backend starts, it runs database migrations. If `SEED_ON_START=true`, i
 2. Open **Ontology Studio → Mappings**. Review the suggested field mappings (each states why it was suggested), then approve, edit or reject them. "Approve high-confidence" approves the 90%+ suggestions in one go.
 3. Open **Data Sources** to see each dataset's schema, the invalid records with their errors, and the original record next to its normalized form.
 4. Open **Ontology Studio → Graph** to edit concepts, aliases, properties and relationships. The **Dashboard** shows the whole pipeline with live counts.
+5. Open **AI Agent** and ask *"Show me customers who have purchased more than Rs. 100,000 and have unpaid invoices."* With the demo data the answer is C-1004, C-1001, C-1010 and C-1007, and C-1002 and C-1005 are flagged for review because one of their records failed validation. Select a customer to see the orders and invoices behind the numbers, and open **Tools, sources and steps** to see each MCP tool call. Follow up with *"Show the orders and invoices for C-1004"*.
+6. Open **Workflows** to run the same analysis as a saved workflow, change the threshold, and see the run history. Managers can run it; only administrators can change its saved default.
 
 ## Local development (without Docker for the app)
 
@@ -71,7 +73,7 @@ TEST_DATABASE_URL=postgresql+psycopg://u:p@localhost:5432/nexora_test python -m 
 
 Tests drop and recreate every table, so never point `TEST_DATABASE_URL` at a database you care about.
 
-Connector integration tests run against the real demo sources. Start them with `docker compose up -d customers-db orders-db invoice-api`, then:
+Integration tests run against the real demo sources: the three connectors, plus the business question answered end to end by the agent. Start the sources with `docker compose up -d customers-db orders-db invoice-api`, then:
 
 ```bash
 RUN_INTEGRATION=1 CUSTOMERS_DB_HOST=localhost CUSTOMERS_DB_PORT=5433 ORDERS_MONGO_HOST=localhost \
@@ -89,7 +91,9 @@ backend/    FastAPI + SQLAlchemy 2 + Alembic + Pydantic
   app/core/       config (env-based), security (bcrypt, JWT), logging with secret redaction, error handling, auth dependencies
   app/db/         engine/session, models (every org-owned table has organization_id)
   app/integrations/  read-only connector adapters: postgres, mongodb, rest_api (test, discover, fetch)
-  app/modules/    auth, organizations, connectors, schema_registry, ontology, semantic (mappings + normalization), dashboard, audit, health
+  app/modules/    auth, organizations, connectors, schema_registry, ontology, semantic (mappings + normalization), agent, workflows, dashboard, audit, health
+  app/mcp/        MCP server (official mcp SDK), gateway (validation, permissions, limits, recording) and the three lookup tools
+  app/agent/      LangGraph flow, LLM providers (xAI Grok, mock), deterministic analysis and the grounding check
   alembic/        migrations
   scripts/seed.py reproducible development seed
   tests/          pytest API tests
@@ -116,7 +120,23 @@ How the v0.2 data layer works:
 - **Mappings.** A rule-based matcher (no LLM) suggests which concept a dataset represents and which property each field maps to, using concept names, aliases and a synonym table, and states why. Suggestions do nothing until an administrator approves them. A dataset maps to one concept.
 - **Normalization.** Only approved mappings are used. Values are converted strictly to the property type (identifiers are trimmed and upper-cased, numbers must look like numbers, dates must be ISO dates). Anything that does not convert is reported, not guessed. Each canonical record keeps its source connector, dataset, source key and the source field behind every value.
 
-The full plan, covering the MCP gateway, LangGraph agent and the four-day roadmap, is in the project's architecture doc.
+How the v0.3 agent works:
+
+```
+question ─▶ understand ─▶ resolve concepts ─▶ check permissions ─▶ call MCP tools ─▶ correlate + calculate ─▶ write + verify ─▶ answer
+            (LLM: plan)   (approved mappings)  (gateway roles)     (read-only)        (backend code)          (LLM, then checked)
+```
+
+- **MCP server and gateway.** `app/mcp/server.py` is a real MCP server built with the official `mcp` SDK. It exposes exactly three tools: `lookup_customers` (customer database), `lookup_orders` (order store) and `lookup_invoices` (invoice service). They have typed inputs, are annotated read-only, and none accepts a query, table name or URL. Every call goes through `app/mcp/gateway.py`, which validates the arguments, checks the caller's role, applies per-run and per-call limits, runs the tool in the caller's organization, and records a `ToolInvocation` row and an audit event, including denied and failed calls.
+- **What a tool reads.** A tool reads its concept live from the datasets an administrator mapped to it (approved mappings only), through the read-only connectors. Each record is validated against the registered schema and normalized with the approved mappings. Records that fail are left out and reported by ID with the reason; they are never guessed. Every record returned carries its connector, dataset and source key.
+- **LangGraph agent.** `app/agent/graph.py` runs the flow above. The agent calls the tools through an MCP client session (in-process), so it uses exactly the interface an external client would.
+- **The model never does the math.** The LLM only turns the question into a structured plan (JSON schema) and phrases the final answer. Joins happen only on the canonical `customer_id`; totals, unpaid statuses and thresholds are computed in `app/agent/analysis.py`. Before a model-written answer is shown, `app/agent/grounding.py` checks that every number and ID in it appears in the computed results; if not, the computed answer is shown instead and the run says why.
+- **LLM providers.** `LLM_PROVIDER=mock` (default) is deterministic and needs no key: a rule-based parser plans and a template writes the answer. `LLM_PROVIDER=xai` calls Grok through xAI's OpenAI-compatible API with `LLM_MODEL`, `LLM_API_KEY`, `LLM_TEMPERATURE` and `LLM_MAX_TOKENS`. The key is never returned by the API or logged. If the model is unreachable or returns invalid output, the run falls back to the rule-based plan or the computed answer.
+- **Honest results.** A customer whose result could change because of a left-out record (for example an unpaid invoice with no amount) is listed under "Needs review" instead of being silently included or dropped. A source that cannot be read stops the run with a clear message rather than returning a partial answer that looks complete.
+- **Runs are recorded.** Each question is an `AgentRun` with the user, organization, question, plan, steps, tools called, sources, warnings, status, timing and result. Each tool call is a `ToolInvocation`. The audit log gets an `agent.run` event and one `mcp.tool_call` event per call, linked by run ID. No secrets or full source payloads are written to the audit log.
+- **Workflow.** "High-value customers with unpaid invoices" is a saved workflow (`purchase_threshold`, `require_unpaid`, `comparison`). Running it skips the model and uses the saved or one-off parameters, then goes through the same tools, analysis and recording.
+
+**Using the MCP server from an external client.** The same server is served over Streamable HTTP at `http://localhost:8000/mcp`. Send a Nexora access token (from `/api/v1/auth/login`) as `Authorization: Bearer <token>`; tool calls run as that user, in that user's organization, and are recorded with channel `mcp_http`. Set `MCP_HTTP_ENABLED=false` to turn it off.
 
 ## API
 
@@ -154,6 +174,16 @@ All routes are under `/api/v1`. Every route except health and login needs `Autho
 | PATCH | /mappings/{id} | admin | Change the target (goes back to awaiting review) |
 | POST | /mappings/{id}/approve, /reject | admin | Approve, reject, or revoke an approved mapping |
 | GET | /entities?concept=Customer | signed in | Canonical records of a concept, built only from approved mappings |
+| POST | /agent/chat | signed in | Ask the agent a question (starts or continues a conversation); returns the full run |
+| GET | /agent/conversations, /agent/conversations/{id} | signed in | Your conversations and their runs |
+| GET | /agent/runs, /agent/runs/{id} | signed in | Agent runs with steps, tool calls, sources and result (admins see all, others their own) |
+| GET | /agent/settings | signed in | LLM provider, model, limits and graph (never the key) |
+| GET | /mcp/tools | signed in | Tools registered with the MCP gateway and whether you may use each |
+| GET | /workflows, /workflows/{key} | signed in | Saved workflows with run counts |
+| PATCH | /workflows/{key} | admin | Change saved parameters (threshold) or turn the workflow on or off |
+| POST | /workflows/{key}/run | signed in | Run the workflow, optionally with a one-off threshold |
+| GET | /workflows/{key}/runs | signed in | Run history |
+| POST | /mcp (not under /api/v1) | bearer token | MCP Streamable HTTP endpoint for external MCP clients |
 
 ## Environment variables
 
@@ -175,17 +205,18 @@ secrets:
 | --- | --- |
 | v0.1 Foundation (done) | App shell, 8 pages, auth foundation, org workspace, connector catalog, dashboard, audit log |
 | v0.2 Integration & Semantic Layer (done) | PostgreSQL, MongoDB and REST connectors, schema registry and validation, normalization, Ontology Studio, mapping approval |
-| v0.3 AI Agent | MCP server and gateway with 3 read-only tools, LangGraph agent, xAI Grok LLM provider with a mock mode, chat, the high-value unpaid-invoice workflow |
+| v0.3 AI Agent (done) | MCP server and gateway with 3 read-only tools, LangGraph agent, xAI Grok LLM provider with a mock mode, chat, the high-value unpaid-invoice workflow |
 | v1.0 MVP | Complete auth and RBAC, tenant isolation tests, tool governance, audit UI, hardening, production Compose, full documentation |
 
-## Known limitations (v0.2)
+## Known limitations (v0.3)
 
-- Sync is on demand (the Sync records button or API). There is no schedule yet, and each dataset is capped at `SYNC_MAX_RECORDS_PER_DATASET` records per sync.
-- Sync reads full datasets; there is no incremental sync. Records that disappear from the source are removed on the next sync.
-- Mapping suggestions are rule-based and English-only. Unusual field names need a manual mapping ("Map a field").
-- Each dataset maps to one concept. Splitting one table across several concepts is not supported.
-- The REST connector supports API key and bearer authentication, not OAuth.
-- An administrator can point a connector at any host the backend can reach. Restricting outbound hosts is planned for v1.0 hardening.
-- From v0.1: tokens are stateless JWTs with no server-side revocation or refresh token, and the full permission matrix lands in v1.0. Managers can view connectors, schemas, the ontology and canonical entities, but not raw source records.
-- The AI Agent and Workflows pages describe what arrives in v0.3.
-- The frontend bundle is about 950 kB (300 kB gzipped), mostly React Flow. Route-level code splitting is planned.
+- The agent understands a fixed set of analyses: screening customers by purchase total and/or unpaid invoices, and one customer's orders and invoices. Other questions get an explanation of what it can answer. With `LLM_PROVIDER=mock`, questions are read by a rule-based parser, so unusual phrasing may not be understood; `xai` handles phrasing better but still maps onto the same analyses.
+- Tools read their source live on every call, up to `SYNC_MAX_RECORDS_PER_DATASET` records per dataset, and filter in the backend. That is fine for the demo volumes but not for large tables; pushing filters down to the sources is planned.
+- Amounts are compared in one currency (the question's, or the organization's default, PKR). Orders in another currency are left out of totals and reported; there is no currency conversion.
+- Each question is answered on its own. Follow-ups such as "what about the second one?" are not resolved from earlier turns.
+- A chat request waits for the whole run (usually under a second on the demo data). There is no streaming of steps yet; the page shows a progress indicator.
+- Arguments that break an MCP tool's own input schema over HTTP are rejected by the MCP SDK before they reach the gateway, so they are not recorded as tool invocations. Calls from the agent are always recorded.
+- Tool permissions are fixed in code (both roles may use all three read-only tools). Managing tool permissions in the UI is part of v1.0 tool governance.
+- From v0.2: sync is on demand, mapping suggestions are rule-based and English-only, each dataset maps to one concept, the REST connector supports API key and bearer authentication (not OAuth), and outbound hosts are not yet restricted.
+- From v0.1: tokens are stateless JWTs with no server-side revocation or refresh token, and the full permission matrix lands in v1.0.
+- The frontend bundle is about 980 kB (310 kB gzipped), mostly React Flow. Route-level code splitting is planned.

@@ -171,7 +171,7 @@ export function MappingsTab({ concepts, isAdmin }: { concepts: Concept[]; isAdmi
           </div>
         )}
       </div>
-      <p className="text-xs text-muted-foreground">Suggestions come from matching dataset and field names against concept names, aliases and properties. Only approved mappings are used to build canonical records and, from v0.3, by the AI agent.</p>
+      <p className="text-xs text-muted-foreground">Suggestions come from matching dataset and field names against concept names, aliases and properties. Only approved mappings are used to build canonical records and by the AI agent.</p>
       {q.isError && <ErrorState message={(q.error as Error).message} onRetry={() => q.refetch()} />}
       {q.isLoading && <Skeleton className="h-64" />}
       {q.data && rows.length === 0 && (
