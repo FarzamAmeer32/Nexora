@@ -9,7 +9,8 @@ def test_dashboard_summary_is_honest(client, admin_headers):
     assert metrics["validated_records"]["origin"] == "live"
     assert metrics["validated_records"]["value"] == 0
     assert metrics["ontology_concepts"] == {**metrics["ontology_concepts"], "value": 3, "origin": "live"}
-    assert metrics["active_workflows"]["origin"] == "not_available"
+    # v0.3: the seeded workflow is a live count.
+    assert metrics["active_workflows"] == {**metrics["active_workflows"], "value": 1, "origin": "live"}
     assert body["data_overview"]["approved_mappings"] == 0
     assert len(body["connector_health"]) == 3
     assert body["recent_agent_runs"]["items"] == []
