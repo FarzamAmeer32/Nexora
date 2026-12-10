@@ -1,7 +1,8 @@
 """Reproducible development seed. Safe to run repeatedly (idempotent).
 
 Creates one organization, one administrator, one manager, the three MVP
-connectors and the MVP ontology (Customer, Order, Invoice). It creates no
+connectors, the MVP ontology (Customer, Order, Invoice) and the
+"High-value customers with unpaid invoices" workflow. It creates no
 fake connection statuses or metrics.
 
 Connectors start "not configured". When SEED_DEMO_CONNECTORS=true and the
@@ -23,6 +24,7 @@ from app.db.session import get_sessionmaker
 from app.modules.audit.service import record_event
 from app.modules.connectors.service import apply_config
 from app.modules.ontology.service import ensure_default_ontology
+from app.modules.workflows.service import ensure_default_workflows
 
 log = logging.getLogger("nexora.seed")
 
@@ -113,6 +115,7 @@ def seed() -> dict:
                     created.append(f"connector-config:{ctype.value}")
 
         created += ensure_default_ontology(db, org.id)
+        created += ensure_default_workflows(db, org.id)
 
         db.flush()
         if created:

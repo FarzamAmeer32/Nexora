@@ -5,12 +5,13 @@ from sqlalchemy.orm import Session
 from app.core.deps import CurrentUser, get_current_user
 from app.db.base import utcnow
 from app.db.models import (
-    AuditEvent, ConnectorConfig, ConnectorStatus, MappingStatus, OntologyConcept, Organization, SemanticMapping,
-    SourceRecord, SourceSchema, ValidationStatus,
+    AgentRun, AuditEvent, ConnectorConfig, ConnectorStatus, MappingStatus, OntologyConcept, Organization, SemanticMapping,
+    SourceRecord, SourceSchema, ValidationStatus, Workflow,
 )
+from app.modules.agent.service import summary as run_summary, visible_runs
 from app.db.session import get_db
 from app.modules.dashboard.schemas import (
-    ActivityItem, AgentRunsSection, ConnectorHealth, DashboardSummary, DataOverview, Metric,
+    ActivityItem, AgentRunItem, AgentRunsSection, ConnectorHealth, DashboardSummary, DataOverview, Metric,
 )
 
 
@@ -43,6 +44,9 @@ def summary(user: CurrentUser = Depends(get_current_user), db: Session = Depends
     activity = db.scalars(
         select(AuditEvent).where(AuditEvent.organization_id == user.org_id).order_by(AuditEvent.created_at.desc()).limit(8)
     ).all()
+    active_workflows = _count(db, Workflow, Workflow.organization_id == org_id, Workflow.is_active.is_(True))
+    run_total = _count(db, AgentRun, AgentRun.organization_id == org_id)
+    recent_runs = db.scalars(visible_runs(user).order_by(AgentRun.started_at.desc()).limit(5)).all()
     events_24h = db.scalar(select(func.count()).select_from(AuditEvent).where(AuditEvent.organization_id == user.org_id)) or 0
 
     metrics = [
@@ -52,8 +56,8 @@ def summary(user: CurrentUser = Depends(get_current_user), db: Session = Depends
                hint=f"{invalid} failed validation" if invalid else "No validation failures"),
         Metric(key="ontology_concepts", label="Ontology concepts", value=concepts, origin="live",
                hint=f"{pending} mappings to review" if pending else f"{approved} mappings approved"),
-        Metric(key="active_workflows", label="Active AI workflows", value=None, origin="not_available",
-               available_in="v0.3", hint="The AI agent and workflow arrive in v0.3"),
+        Metric(key="active_workflows", label="Active AI workflows", value=active_workflows, origin="live",
+               hint=f"{run_total} agent run{'s' if run_total != 1 else ''} so far"),
         Metric(key="audit_events", label="Audit events recorded", value=events_24h, origin="live"),
     ]
     return DashboardSummary(
@@ -62,7 +66,10 @@ def summary(user: CurrentUser = Depends(get_current_user), db: Session = Depends
         metrics=metrics,
         connector_health=[ConnectorHealth(id=c.id, name=c.name, type=c.type, status=c.status, last_synced_at=c.last_synced_at) for c in connectors],
         recent_activity=[ActivityItem(id=a.id, actor_label=a.actor_label, action=a.action, status=a.status, created_at=a.created_at) for a in activity],
-        recent_agent_runs=AgentRunsSection(available_in="v0.3", items=[]),
+        recent_agent_runs=AgentRunsSection(available_in=None, items=[
+            AgentRunItem(**run_summary(r).model_dump(include={"id", "question", "status", "trigger", "actor_label",
+                                                               "started_at", "duration_ms", "matched"}))
+            for r in recent_runs]),
         data_overview=DataOverview(
             connected_sources=connected, failed_sources=failed, datasets=datasets, valid_records=valid,
             invalid_records=invalid, approved_mappings=approved, pending_mappings=pending,

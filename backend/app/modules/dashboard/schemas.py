@@ -34,9 +34,20 @@ class ActivityItem(BaseModel):
     created_at: datetime
 
 
+class AgentRunItem(BaseModel):
+    id: uuid.UUID
+    question: str
+    status: str
+    trigger: str
+    actor_label: str
+    started_at: datetime
+    duration_ms: int | None
+    matched: int | None
+
+
 class AgentRunsSection(BaseModel):
     available_in: str | None
-    items: list[dict]
+    items: list[AgentRunItem]
 
 
 class DataOverview(BaseModel):
