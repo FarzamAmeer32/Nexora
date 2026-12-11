@@ -8,9 +8,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.agent.runner import run_agent
-from app.core.deps import CurrentUser, get_current_user, require_role
+from app.core.deps import CurrentUser, require_permission
+from app.core.permissions import P
 from app.core.errors import ConflictError
-from app.db.models import AgentRun, Role, Workflow
+from app.db.models import AgentRun, Workflow
 from app.db.session import get_db
 from app.modules.agent import service as agent_service
 from app.modules.agent.schemas import RunOut, RunSummary
@@ -58,18 +59,18 @@ def _out(db: Session, wf: Workflow) -> WorkflowOut:
 
 
 @router.get("", response_model=list[WorkflowOut])
-def list_workflows(user: CurrentUser = Depends(get_current_user), db: Session = Depends(get_db)):
+def list_workflows(user: CurrentUser = Depends(require_permission(P.workflows_read)), db: Session = Depends(get_db)):
     wfs = db.scalars(select(Workflow).where(Workflow.organization_id == user.org_id).order_by(Workflow.name)).all()
     return [_out(db, w) for w in wfs]
 
 
 @router.get("/{key}", response_model=WorkflowOut)
-def get_workflow(key: str, user: CurrentUser = Depends(get_current_user), db: Session = Depends(get_db)):
+def get_workflow(key: str, user: CurrentUser = Depends(require_permission(P.workflows_read)), db: Session = Depends(get_db)):
     return _out(db, service.get_workflow(db, user.org_id, key))
 
 
 @router.patch("/{key}", response_model=WorkflowOut)
-def update_workflow(key: str, body: WorkflowUpdate, user: CurrentUser = Depends(require_role(Role.admin)),
+def update_workflow(key: str, body: WorkflowUpdate, user: CurrentUser = Depends(require_permission(P.workflows_manage)),
                     db: Session = Depends(get_db)):
     wf = service.get_workflow(db, user.org_id, key)
     changes = {}
@@ -87,7 +88,7 @@ def update_workflow(key: str, body: WorkflowUpdate, user: CurrentUser = Depends(
 
 
 @router.post("/{key}/run", response_model=RunOut)
-def run_workflow(key: str, body: WorkflowParameters | None = None, user: CurrentUser = Depends(get_current_user),
+def run_workflow(key: str, body: WorkflowParameters | None = None, user: CurrentUser = Depends(require_permission(P.workflows_run)),
                  db: Session = Depends(get_db)):
     """Run the workflow with its saved parameters, or with one-off overrides."""
     wf = service.get_workflow(db, user.org_id, key)
@@ -99,7 +100,7 @@ def run_workflow(key: str, body: WorkflowParameters | None = None, user: Current
 
 
 @router.get("/{key}/runs", response_model=list[RunSummary])
-def workflow_runs(key: str, limit: int = Query(20, ge=1, le=100), user: CurrentUser = Depends(get_current_user),
+def workflow_runs(key: str, limit: int = Query(20, ge=1, le=100), user: CurrentUser = Depends(require_permission(P.workflows_read)),
                   db: Session = Depends(get_db)):
     wf = service.get_workflow(db, user.org_id, key)
     rows = db.scalars(agent_service.visible_runs(user).where(AgentRun.workflow_id == wf.id)

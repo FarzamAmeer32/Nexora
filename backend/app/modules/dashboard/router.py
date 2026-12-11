@@ -2,7 +2,8 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.core.deps import CurrentUser, get_current_user
+from app.core.deps import CurrentUser, require_permission
+from app.core.permissions import P
 from app.db.base import utcnow
 from app.db.models import (
     AgentRun, AuditEvent, ConnectorConfig, ConnectorStatus, MappingStatus, OntologyConcept, Organization, SemanticMapping,
@@ -22,7 +23,7 @@ router = APIRouter(prefix="/dashboard", tags=["dashboard"])
 
 
 @router.get("/summary", response_model=DashboardSummary)
-def summary(user: CurrentUser = Depends(get_current_user), db: Session = Depends(get_db)):
+def summary(user: CurrentUser = Depends(require_permission(P.dashboard_read)), db: Session = Depends(get_db)):
     org = db.get(Organization, user.org_id)
     connectors = db.scalars(
         select(ConnectorConfig).where(ConnectorConfig.organization_id == user.org_id).order_by(ConnectorConfig.created_at)
