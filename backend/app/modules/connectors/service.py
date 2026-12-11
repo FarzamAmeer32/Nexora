@@ -11,9 +11,11 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.crypto import decrypt_secrets, encrypt_secrets
 from app.core.errors import AppError, ConflictError, NotFoundError
+from app.core.permissions import P, has_permission
 from app.db.base import utcnow
 from app.db.models import ConnectorConfig, ConnectorStatus, MappingStatus, Role, SemanticMapping, SourceSchema
 from app.integrations.base import ConnectorError
+from app.integrations.policy import check_connection_policy
 from app.integrations.registry import get_adapter
 from app.modules.audit.service import record_event
 from app.modules.connectors.schemas import (
@@ -39,7 +41,7 @@ def _has_schemas(db: Session, connector: ConnectorConfig) -> bool:
 
 
 def actions_for(connector: ConnectorConfig, role: Role, has_schemas: bool) -> list[ConnectorAction]:
-    if role != Role.admin:
+    if not has_permission(role, P.connectors_manage):
         reason = "Only administrators can manage connectors."
         return [ConnectorAction(key=k, label=label, enabled=False, reason=reason) for k, label in
                 (("configure", "Configure"), ("test", "Test connection"), ("discover", "Discover schema"),
@@ -78,7 +80,7 @@ def to_out(db: Session, connector: ConnectorConfig, role: Role, record_stats: di
     out = ConnectorOut.model_validate(connector)
     out.settings = public_settings(connector.settings)
     try:
-        out.secrets_set = sorted(decrypt_secrets(connector.encrypted_secret)) if role == Role.admin else []
+        out.secrets_set = sorted(decrypt_secrets(connector.encrypted_secret)) if has_permission(role, P.connectors_secrets_read) else []
     except AppError:
         out.secrets_set = []
     out.actions = actions_for(connector, role, _has_schemas(db, connector))
@@ -129,6 +131,13 @@ def configure(db: Session, connector: ConnectorConfig, body, actor_id: uuid.UUID
     if body.type != connector.type.value:
         raise AppError(f"This connector is a {connector.type.value} connector.", code="type_mismatch", status_code=422)
     settings = body.settings.model_dump(by_alias=True, mode="json")
+    try:
+        check_connection_policy(connector.type, settings)
+    except ConnectorError as exc:
+        record_event(db, org_id=connector.organization_id, actor_user_id=actor_id, actor_label=actor,
+                     action="connector.configure", target_type="connector", target_id=str(connector.id),
+                     status="failure", details={"name": connector.name, "error": exc.message, "kind": exc.kind})
+        raise AppError(exc.message, code="connector_policy", status_code=422) from None
     changed = apply_config(connector, settings, body.secrets.model_dump())
     record_event(db, org_id=connector.organization_id, actor_user_id=actor_id, actor_label=actor,
                  action="connector.configure", target_type="connector", target_id=str(connector.id),

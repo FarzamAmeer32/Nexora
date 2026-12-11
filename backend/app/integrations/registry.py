@@ -6,6 +6,7 @@ from app.core.crypto import decrypt_secrets
 from app.db.models import ConnectorConfig, ConnectorType
 from app.integrations.base import Adapter
 from app.integrations.mongodb import MongoAdapter
+from app.integrations.policy import check_connection_policy
 from app.integrations.postgres import PostgresAdapter
 from app.integrations.rest_api import RestApiAdapter
 
@@ -29,4 +30,6 @@ adapter_factory = build_adapter
 
 
 def get_adapter(connector: ConnectorConfig) -> Adapter:
+    """Build the adapter after checking the outbound connection policy (allowed hosts, TLS)."""
+    check_connection_policy(connector.type, connector.settings or {})
     return adapter_factory(connector)
