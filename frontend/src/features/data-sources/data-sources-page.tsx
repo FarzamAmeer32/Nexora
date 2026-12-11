@@ -15,7 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { api, type Preview, type RecordPage, type SchemaDetail, type SchemaSummary, type SourceRecord } from '@/lib/api/client'
-import { useApiMutation, useIsAdmin } from '@/lib/api/hooks'
+import { useApiMutation, useCan } from '@/lib/api/hooks'
 import { cn, formatDateTime } from '@/lib/utils'
 
 const FIELD_TYPES = ['string', 'integer', 'number', 'boolean', 'datetime', 'object', 'array'] as const
@@ -259,7 +259,9 @@ function ValidateTab({ schema }: { schema: SchemaDetail }) {
 }
 
 export function DataSourcesPage() {
-  const isAdmin = useIsAdmin()
+  const isAdmin = useCan('schemas:manage')
+  const canRecords = useCan('records:read')
+  const canPreview = useCan('connectors:manage')
   const [params, setParams] = useSearchParams()
   const list = useQuery({ queryKey: ['schemas'], queryFn: () => api<SchemaSummary[]>('/schemas') })
   const selectedId = params.get('schema') ?? list.data?.[0]?.id
@@ -305,13 +307,13 @@ export function DataSourcesPage() {
                 <Tabs defaultValue="schema" key={detail.data.id}>
                   <TabsList>
                     <TabsTrigger value="schema">Schema</TabsTrigger>
-                    {isAdmin && <TabsTrigger value="records">Records</TabsTrigger>}
-                    {isAdmin && <TabsTrigger value="preview">Live preview</TabsTrigger>}
+                    {canRecords && <TabsTrigger value="records">Records</TabsTrigger>}
+                    {canPreview && <TabsTrigger value="preview">Live preview</TabsTrigger>}
                     <TabsTrigger value="validate">Validate a record</TabsTrigger>
                   </TabsList>
                   <TabsContent value="schema" className="mt-4"><SchemaTab schema={detail.data} isAdmin={isAdmin} /></TabsContent>
-                  {isAdmin && <TabsContent value="records" className="mt-4"><RecordsTab schema={detail.data} /></TabsContent>}
-                  {isAdmin && <TabsContent value="preview" className="mt-4"><PreviewTab schema={detail.data} /></TabsContent>}
+                  {canRecords && <TabsContent value="records" className="mt-4"><RecordsTab schema={detail.data} /></TabsContent>}
+                  {canPreview && <TabsContent value="preview" className="mt-4"><PreviewTab schema={detail.data} /></TabsContent>}
                   <TabsContent value="validate" className="mt-4"><ValidateTab schema={detail.data} /></TabsContent>
                 </Tabs>
               </>

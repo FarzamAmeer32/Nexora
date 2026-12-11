@@ -12,7 +12,7 @@ import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { api, ApiError, type AgentRun, type RunSummary, type Workflow } from '@/lib/api/client'
-import { useApiMutation, useIsAdmin } from '@/lib/api/hooks'
+import { useApiMutation, useCan } from '@/lib/api/hooks'
 import { cn, formatDateTime } from '@/lib/utils'
 import { RunStatusBadge, RunView } from '@/features/agent/run-view'
 
@@ -23,7 +23,7 @@ const PIPELINE = [
 ]
 
 function WorkflowCard({ wf }: { wf: Workflow }) {
-  const isAdmin = useIsAdmin()
+  const isAdmin = useCan('workflows:manage')
   const qc = useQueryClient()
   const saved = Number(wf.parameters.purchase_threshold ?? 0)
   const [threshold, setThreshold] = useState(String(saved))

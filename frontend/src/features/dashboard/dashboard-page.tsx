@@ -21,6 +21,8 @@ const ACTION_LABEL: Record<string, string> = {
   'ontology.concept.create': 'Added a concept', 'ontology.concept.update': 'Edited a concept', 'ontology.concept.delete': 'Deleted a concept',
   'ontology.relationship.create': 'Added a relationship', 'ontology.relationship.update': 'Edited a relationship', 'ontology.relationship.delete': 'Deleted a relationship',
   'agent.run': 'Asked the agent a question', 'mcp.tool_call': 'Called a data lookup tool', 'workflow.update': 'Changed a workflow',
+  'auth.session_revoked': 'Signed out a session', 'auth.lockout': 'Was locked out after failed sign-ins', 'tool.policy_update': 'Changed a tool permission',
+  'audit.export': 'Exported the audit log', 'connector.secrets_rotated': 'Rotated connector secrets',
 }
 
 function PipelineCard({ data }: { data: DashboardSummary }) {

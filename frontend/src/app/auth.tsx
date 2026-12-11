@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { api, onUnauthorized, tokenStore, type User } from '@/lib/api/client'
+import { api, onUnauthorized, refreshAccessToken, tokenStore, type User } from '@/lib/api/client'
 
 type AuthState = {
   user: User | null
@@ -8,6 +8,7 @@ type AuthState = {
   sessionExpired: boolean
   login: (email: string, password: string) => Promise<void>
   logout: () => Promise<void>
+  can: (permission: string) => boolean
 }
 
 const AuthContext = createContext<AuthState | null>(null)
@@ -15,7 +16,7 @@ const AuthContext = createContext<AuthState | null>(null)
 export function AuthProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient()
   const [user, setUser] = useState<User | null>(null)
-  const [loading, setLoading] = useState(() => tokenStore.get() !== null)
+  const [loading, setLoading] = useState(true)
   const [sessionExpired, setSessionExpired] = useState(false)
 
   const clear = useCallback(() => {
@@ -24,10 +25,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     qc.clear()
   }, [qc])
 
+  // On page load there is no access token in memory: renew it from the refresh cookie, if any.
   useEffect(() => {
-    if (!tokenStore.get()) return
-    api<User>('/auth/me')
-      .then(setUser)
+    refreshAccessToken()
+      .then((ok) => (ok ? api<User>('/auth/me').then(setUser) : undefined))
       .catch(() => tokenStore.clear())
       .finally(() => setLoading(false))
   }, [])
@@ -46,7 +47,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clear()
   }, [clear])
 
-  const value = useMemo(() => ({ user, loading, sessionExpired, login, logout }), [user, loading, sessionExpired, login, logout])
+  const can = useCallback((permission: string) => (user?.permissions ?? []).includes(permission), [user])
+
+  const value = useMemo(() => ({ user, loading, sessionExpired, login, logout, can }), [user, loading, sessionExpired, login, logout, can])
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 

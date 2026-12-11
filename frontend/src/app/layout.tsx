@@ -15,10 +15,10 @@ import { api, type Organization } from '@/lib/api/client'
 import { cn } from '@/lib/utils'
 
 function useVisibleNav() {
-  const { user } = useAuth()
+  const { can } = useAuth()
   return useMemo(
-    () => NAV.map((g) => ({ ...g, items: g.items.filter((i) => !i.adminOnly || user?.role === 'admin') })).filter((g) => g.items.length > 0),
-    [user?.role],
+    () => NAV.map((g) => ({ ...g, items: g.items.filter((i) => !i.permission || can(i.permission)) })).filter((g) => g.items.length > 0),
+    [can],
   )
 }
 

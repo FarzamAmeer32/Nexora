@@ -10,7 +10,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
-import { api, type AgentSettings, type Organization } from '@/lib/api/client'
+import { api, type AgentSettings, type AuthSession, type Organization } from '@/lib/api/client'
 import { formatDateTime } from '@/lib/utils'
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
@@ -18,8 +18,8 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 export function SettingsPage() {
-  const { user } = useAuth()
-  const isAdmin = user?.role === 'admin'
+  const { user, can } = useAuth()
+  const isAdmin = can('org:manage')
   const qc = useQueryClient()
   const org = useQuery({ queryKey: ['org'], queryFn: () => api<Organization>('/org') })
   const [form, setForm] = useState({ name: '', timezone: '', currency: '', date_format: '' })
@@ -99,8 +99,52 @@ export function SettingsPage() {
           </div>
         </section>
       </div>
+      <SessionsCard />
       <AgentSettingsCard />
     </div>
+  )
+}
+
+function describeDevice(ua: string): string {
+  if (!ua) return 'Unknown device'
+  const browser = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : /python|httpx|curl/i.test(ua) ? 'API client' : 'Browser'
+  const os = /Windows/.test(ua) ? 'Windows' : /Mac OS X/.test(ua) ? 'macOS' : /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Linux/.test(ua) ? 'Linux' : ''
+  return os ? `${browser} on ${os}` : browser
+}
+
+function SessionsCard() {
+  const qc = useQueryClient()
+  const q = useQuery({ queryKey: ['auth', 'sessions'], queryFn: () => api<AuthSession[]>('/auth/sessions') })
+  const done = () => qc.invalidateQueries({ queryKey: ['auth', 'sessions'] })
+  const revoke = useMutation({ mutationFn: (id: string) => api(`/auth/sessions/${id}/revoke`, { method: 'POST' }), onSuccess: done })
+  const others = useMutation({ mutationFn: () => api('/auth/sessions/revoke-others', { method: 'POST' }), onSuccess: done })
+  const otherCount = (q.data ?? []).filter((s) => !s.current).length
+  return (
+    <Card>
+      <CardHeader className="flex-row items-start justify-between gap-4 space-y-0">
+        <div className="space-y-1.5">
+          <CardTitle>Where you're signed in</CardTitle>
+          <CardDescription>Each sign-in stays active for up to 7 days while it is used. Sign out a device you don't recognise; it loses access immediately.</CardDescription>
+        </div>
+        <Button variant="outline" size="sm" disabled={otherCount === 0 || others.isPending} onClick={() => others.mutate()}>{others.isPending && <Loader2 className="animate-spin" />}Sign out other sessions</Button>
+      </CardHeader>
+      <CardContent>
+        {q.isError && <ErrorState message={(q.error as Error).message} onRetry={() => q.refetch()} />}
+        {q.isLoading && <Skeleton className="h-16" />}
+        <ul className="divide-y divide-border/70">
+          {q.data?.map((s) => (
+            <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+              <div className="min-w-0">
+                <p className="flex items-center gap-2 text-sm font-medium">{describeDevice(s.user_agent)}{s.current && <Badge variant="success">This device</Badge>}</p>
+                <p className="text-xs text-muted-foreground">{s.ip_address || 'Unknown address'} · signed in {formatDateTime(s.created_at)} · last active {formatDateTime(s.last_used_at)}</p>
+              </div>
+              {!s.current && <Button variant="ghost" size="sm" disabled={revoke.isPending} onClick={() => revoke.mutate(s.id)}>Sign out</Button>}
+            </li>
+          ))}
+        </ul>
+        {(revoke.isError || others.isError) && <p className="text-sm text-destructive">{((revoke.error ?? others.error) as Error).message}</p>}
+      </CardContent>
+    </Card>
   )
 }
 

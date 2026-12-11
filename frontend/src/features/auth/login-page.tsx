@@ -70,7 +70,7 @@ export function LoginPage() {
             ))}
           </ul>
         </div>
-        <p className="relative font-mono text-[11px] text-obsidian-muted/80">Enterprise AI Context &amp; Integration Layer · v0.3</p>
+        <p className="relative font-mono text-[11px] text-obsidian-muted/80">Enterprise AI Context &amp; Integration Layer · v1.0</p>
       </aside>
       <div className="flex items-center justify-center p-6">
         <div className="w-full max-w-[420px] animate-fade-up">

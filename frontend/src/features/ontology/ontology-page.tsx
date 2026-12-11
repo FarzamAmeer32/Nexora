@@ -11,14 +11,15 @@ import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, Dia
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { api, type Mapping, type Ontology } from '@/lib/api/client'
-import { useApiMutation, useIsAdmin } from '@/lib/api/hooks'
+import { useApiMutation, useCan } from '@/lib/api/hooks'
 import { ConceptPanel, NewConceptForm } from './concept-panel'
 import { MappingsTab } from './mappings-tab'
 import { OntologyGraph, type Selection } from './ontology-graph'
 import { RelationshipForm } from './relationship-form'
 
 export function OntologyPage() {
-  const isAdmin = useIsAdmin()
+  const isAdmin = useCan('ontology:manage')
+  const canReview = useCan('mappings:review')
   const [params, setParams] = useSearchParams()
   const tab = params.get('tab') === 'mappings' ? 'mappings' : 'graph'
   const q = useQuery({ queryKey: ['ontology'], queryFn: () => api<Ontology>('/ontology') })
@@ -97,7 +98,7 @@ export function OntologyPage() {
           )}
         </TabsContent>
 
-        <TabsContent value="mappings" className="mt-5"><MappingsTab concepts={concepts} isAdmin={isAdmin} /></TabsContent>
+        <TabsContent value="mappings" className="mt-5"><MappingsTab concepts={concepts} isAdmin={canReview} /></TabsContent>
       </Tabs>
 
       <Dialog open={!!dialog} onOpenChange={(o) => !o && setDialog(null)}>

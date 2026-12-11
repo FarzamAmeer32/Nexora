@@ -1,7 +1,8 @@
 import { createBrowserRouter } from 'react-router-dom'
-import { NotFound, RequireAdmin, RequireAuth } from '@/app/guards'
+import { NotFound, RequireAuth, RequirePermission } from '@/app/guards'
 import { AppLayout } from '@/app/layout'
 import { AgentPage } from '@/features/agent/agent-page'
+import { GovernancePage } from '@/features/governance/governance-page'
 import { AuditPageView } from '@/features/audit/audit-page'
 import { LoginPage } from '@/features/auth/login-page'
 import { DashboardPage } from '@/features/dashboard/dashboard-page'
@@ -23,7 +24,8 @@ export const router = createBrowserRouter([
       { path: 'ontology', element: <OntologyPage /> },
       { path: 'agent', element: <AgentPage /> },
       { path: 'workflows', element: <WorkflowsPage /> },
-      { path: 'audit', element: <RequireAdmin><AuditPageView /></RequireAdmin> },
+      { path: 'governance', element: <RequirePermission permission="tools:govern"><GovernancePage /></RequirePermission> },
+      { path: 'audit', element: <RequirePermission permission="audit:read"><AuditPageView /></RequirePermission> },
       { path: 'settings', element: <SettingsPage /> },
       { path: '*', element: <NotFound /> },
     ],
