@@ -16,18 +16,13 @@ from __future__ import annotations
 from datetime import date
 from typing import Annotated, Any, Literal
 
-import uuid
-
-import jwt
-from pydantic import Field
-from sqlalchemy import select
-
 from mcp.server.mcpserver import MCPServer
 from mcp_types import ToolAnnotations
+from pydantic import Field
 
 from app.core.config import get_settings
-from app.core.security import decode_access_token
-from app.db.models import User
+from app.core.deps import user_from_token
+from app.core.errors import AppError
 from app.db.session import get_sessionmaker
 from app.mcp import gateway
 from app.mcp.context import ToolContext, use_context
@@ -118,15 +113,11 @@ def _context_from_headers(headers: dict[bytes, bytes]) -> ToolContext | None:
     scheme, _, token = auth.partition(" ")
     if scheme.lower() != "bearer" or not token:
         return None
-    try:
-        payload = decode_access_token(token.strip())
-    except jwt.InvalidTokenError:
-        return None
     db = get_sessionmaker()()
     try:
-        user_id, org_id = uuid.UUID(str(payload.get("sub"))), uuid.UUID(str(payload.get("org")))
-        user = db.scalar(select(User).where(User.id == user_id, User.organization_id == org_id))
-        if user is None or not user.is_active:
+        try:
+            user, _ = user_from_token(db, token.strip())
+        except AppError:
             return None
         return ToolContext(org_id=user.organization_id, user_id=user.id, role=user.role,
                            actor_label=user.email, channel="mcp_http")

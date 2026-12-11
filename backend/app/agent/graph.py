@@ -25,6 +25,7 @@ from app.core.config import get_settings
 from app.db.models import MappingStatus, OntologyConcept, Role, SemanticMapping
 from app.db.session import get_sessionmaker
 from app.mcp import gateway
+from app.mcp.context import current_context
 from app.mcp.server import build_server
 
 TOOL_FOR = {"Customer": "lookup_customers", "Order": "lookup_orders", "Invoice": "lookup_invoices"}
@@ -111,8 +112,11 @@ def build_graph(llm: LLMProvider):
     def check_permissions(state: AgentState) -> dict:
         t0 = time.perf_counter()
         role = state["role"]
-        denied = [c["tool"] for c in state["concepts"] if role not in gateway.TOOLS[c["tool"]].allowed_roles]
-        blocked = f"Your role is not permitted to use: {', '.join(denied)}." if denied else None
+        ctx = current_context()
+        allowed = {t["name"] for t in gateway.describe_tools(role, ctx.org_id if ctx else None) if t["permitted"]}
+        denied = [c["tool"] for c in state["concepts"] if c["tool"] not in allowed]
+        blocked = (f"Your role is not permitted to use: {', '.join(denied)}. "
+                   "An administrator can change this under Tool governance.") if denied else None
         return {"blocked": blocked,
                 "steps": [_step("check_permissions", "Checked tool permissions", t0,
                                 status="blocked" if blocked else "done",
