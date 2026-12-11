@@ -1,6 +1,6 @@
 import jwt
 
-from tests.conftest import ADMIN
+from tests.conftest import ADMIN, login
 
 
 def test_login_success_and_me(client, admin_headers):
@@ -45,7 +45,12 @@ def test_expired_token_rejected(client, monkeypatch):
     assert r.json()["error"]["code"] == "token_expired"
 
 
-def test_logout_records_audit(client, admin_headers):
+def test_logout_revokes_session_and_records_audit(client, admin_headers):
     assert client.post("/api/v1/auth/logout", headers=admin_headers).status_code == 204
-    actions = [e["action"] for e in client.get("/api/v1/audit", headers=admin_headers).json()["items"]]
+    # The token stops working at once, before it expires.
+    r = client.get("/api/v1/org", headers=admin_headers)
+    assert r.status_code == 401
+    assert r.json()["error"]["code"] == "session_revoked"
+    fresh = login(client, ADMIN)
+    actions = [e["action"] for e in client.get("/api/v1/audit", headers=fresh).json()["items"]]
     assert "auth.logout" in actions
