@@ -51,6 +51,9 @@ class User(IdMixin, TimestampMixin, Base):
     role: Mapped[Role] = mapped_column(Enum(Role, name="user_role", native_enum=False, length=20), nullable=False)
     is_active: Mapped[bool] = mapped_column(default=True, nullable=False)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Brute-force protection: consecutive failed sign-ins and the time the lock lifts.
+    failed_login_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False, server_default="0")
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     organization: Mapped[Organization] = relationship(back_populates="users")
 
@@ -363,3 +366,40 @@ class ToolInvocation(IdMixin, Base):
     sources: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
     duration_ms: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class AuthSession(IdMixin, Base):
+    """One signed-in browser or client. Access tokens name it (sid); revoking it cuts them off.
+
+    The refresh token is stored only as a SHA-256 hash and rotates on every use. Presenting
+    an old refresh token again revokes the session (token theft detection).
+    """
+    __tablename__ = "auth_sessions"
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    refresh_token_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    previous_token_hash: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    user_agent: Mapped[str] = mapped_column(String(300), nullable=False, default="")
+    ip_address: Mapped[str] = mapped_column(String(64), nullable=False, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    last_used_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    revoked_reason: Mapped[str | None] = mapped_column(String(60), nullable=True)
+
+
+class ToolPolicy(IdMixin, TimestampMixin, Base):
+    """Whether a role may call an MCP tool in an organization. No row = the tool's default."""
+    __tablename__ = "tool_policies"
+    __table_args__ = (UniqueConstraint("organization_id", "tool_name", "role", name="uq_tool_policy"),)
+
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    tool_name: Mapped[str] = mapped_column(String(80), nullable=False)
+    role: Mapped[Role] = mapped_column(Enum(Role, name="tool_policy_role", native_enum=False, length=20), nullable=False)
+    enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
