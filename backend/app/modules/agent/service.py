@@ -8,7 +8,8 @@ from sqlalchemy.orm import Session
 
 from app.core.deps import CurrentUser
 from app.core.errors import NotFoundError
-from app.db.models import AgentRun, Conversation, Role, ToolInvocation
+from app.core.permissions import P
+from app.db.models import AgentRun, Conversation, ToolInvocation
 from app.modules.agent.schemas import ConversationOut, RunOut, RunSummary, ToolInvocationOut
 
 
@@ -37,7 +38,7 @@ def detail(db: Session, run: AgentRun) -> RunOut:
 def visible_runs(user: CurrentUser):
     """Admins see every run in the organization; other roles see their own."""
     q = select(AgentRun).where(AgentRun.organization_id == user.org_id)
-    if user.role != Role.admin:
+    if not user.can(P.agent_runs_read_all):
         q = q.where(AgentRun.user_id == user.id)
     return q
 

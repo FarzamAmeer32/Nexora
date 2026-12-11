@@ -1,5 +1,5 @@
-from datetime import datetime
 import uuid
+from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict
 
@@ -25,3 +25,8 @@ class AuditPage(BaseModel):
     total: int
     limit: int
     offset: int
+
+
+class AuditFacets(BaseModel):
+    actions: list[str]
+    actors: list[str]

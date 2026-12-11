@@ -17,7 +17,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.db.models import Role, ToolInvocation
+from app.db.models import Role, ToolInvocation, ToolPolicy
 from app.db.session import get_sessionmaker
 from app.mcp import tools
 from app.mcp.context import ToolContext, current_context
@@ -36,6 +36,7 @@ class ToolSpec:
     source_hint: str
     input_model: type[BaseModel]
     handler: Callable[[Session, ToolContext, BaseModel], dict]
+    # Roles that may call the tool unless an administrator changes it (ToolPolicy rows).
     allowed_roles: frozenset[Role]
     read_only: bool = True
 
@@ -74,15 +75,38 @@ class ToolDenied(Exception):
         self.message = message
 
 
-def describe_tools(role: Role | None = None) -> list[dict]:
-    return [{
-        "name": s.name, "title": s.title, "description": s.description, "concept": s.concept,
-        "source_hint": s.source_hint, "read_only": s.read_only,
-        "allowed_roles": sorted(r.value for r in s.allowed_roles),
-        "permitted": role is None or role in s.allowed_roles,
-        "input_schema": s.input_model.model_json_schema(),
-        "max_limit": get_settings().mcp_tool_max_limit,
-    } for s in TOOLS.values()]
+def permitted_roles(db: Session, org_id, spec: ToolSpec) -> frozenset[Role]:
+    """The roles that may call `spec` in this organization: its defaults, changed by any ToolPolicy rows."""
+    roles = set(spec.allowed_roles)
+    for row in db.scalars(select(ToolPolicy).where(ToolPolicy.organization_id == org_id,
+                                                    ToolPolicy.tool_name == spec.name)).all():
+        (roles.add if row.enabled else roles.discard)(row.role)
+    return frozenset(roles)
+
+
+def is_permitted(db: Session, org_id, name: str, role: Role) -> bool:
+    spec = TOOLS.get(name)
+    return spec is not None and role in permitted_roles(db, org_id, spec)
+
+
+def describe_tools(role: Role | None = None, org_id=None) -> list[dict]:
+    db = get_sessionmaker()() if org_id is not None else None
+    try:
+        out = []
+        for s in TOOLS.values():
+            roles = permitted_roles(db, org_id, s) if db is not None else s.allowed_roles
+            out.append({
+                "name": s.name, "title": s.title, "description": s.description, "concept": s.concept,
+                "source_hint": s.source_hint, "read_only": s.read_only,
+                "allowed_roles": sorted(r.value for r in roles),
+                "permitted": role is None or role in roles,
+                "input_schema": s.input_model.model_json_schema(),
+                "max_limit": get_settings().mcp_tool_max_limit,
+            })
+        return out
+    finally:
+        if db is not None:
+            db.close()
 
 
 def _error(name: str, code: str, message: str, **extra) -> dict:
@@ -122,9 +146,10 @@ def call_tool(name: str, arguments: dict | None, ctx: ToolContext | None = None)
             _record(db, ctx, name, arguments, "denied", started, code="unknown_tool",
                     message="This tool is not registered with the gateway.")
             return _error(name, "unknown_tool", f"'{name}' is not an approved tool.")
-        if ctx.role not in spec.allowed_roles:
+        if ctx.role not in permitted_roles(db, ctx.org_id, spec):
             _record(db, ctx, name, arguments, "denied", started, code="forbidden", message="Role not permitted.")
-            return _error(name, "forbidden", f"Your role ({ctx.role.value}) is not permitted to use {name}.")
+            return _error(name, "forbidden", f"Your role ({ctx.role.value}) is not permitted to use {name}. "
+                                             "An administrator can change this under Tool governance.")
         if ctx.run_id is not None:
             used = db.scalar(select(func.count()).select_from(ToolInvocation)
                              .where(ToolInvocation.run_id == ctx.run_id)) or 0

@@ -2,9 +2,10 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.core.deps import CurrentUser, get_current_user, require_role
+from app.core.deps import CurrentUser, require_permission
+from app.core.permissions import P
 from app.core.errors import NotFoundError
-from app.db.models import Organization, Role, User
+from app.db.models import Organization, User
 from app.db.session import get_db
 from app.modules.audit.service import record_event
 from app.modules.organizations.schemas import OrganizationOut, OrganizationUpdate, WorkspaceSettings
@@ -21,7 +22,7 @@ def _out(db: Session, org: Organization) -> OrganizationOut:
 
 
 @router.get("", response_model=OrganizationOut)
-def get_org(user: CurrentUser = Depends(get_current_user), db: Session = Depends(get_db)):
+def get_org(user: CurrentUser = Depends(require_permission(P.org_read)), db: Session = Depends(get_db)):
     org = db.get(Organization, user.org_id)
     if org is None:
         raise NotFoundError("Organization not found.")
@@ -31,7 +32,7 @@ def get_org(user: CurrentUser = Depends(get_current_user), db: Session = Depends
 @router.patch("", response_model=OrganizationOut)
 def update_org(
     body: OrganizationUpdate,
-    user: CurrentUser = Depends(require_role(Role.admin)),
+    user: CurrentUser = Depends(require_permission(P.org_manage)),
     db: Session = Depends(get_db),
 ):
     org = db.get(Organization, user.org_id)

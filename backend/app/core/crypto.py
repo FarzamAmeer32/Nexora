@@ -8,16 +8,34 @@ import base64
 import hashlib
 import json
 
-from cryptography.fernet import Fernet, InvalidToken
+from cryptography.fernet import Fernet, InvalidToken, MultiFernet
 
 from app.core.config import get_settings
 from app.core.errors import AppError
 
 
-def _fernet() -> Fernet:
-    raw = get_settings().connector_secret_key.get_secret_value().encode()
-    key = base64.urlsafe_b64encode(hashlib.sha256(b"nexora-connector-secrets:" + raw).digest())
-    return Fernet(key)
+def _key(raw: str) -> Fernet:
+    return Fernet(base64.urlsafe_b64encode(hashlib.sha256(b"nexora-connector-secrets:" + raw.encode()).digest()))
+
+
+def _fernet() -> MultiFernet:
+    """Encrypts with CONNECTOR_SECRET_KEY; also decrypts with any key in CONNECTOR_SECRET_KEY_PREVIOUS."""
+    s = get_settings()
+    keys = [_key(s.connector_secret_key.get_secret_value())]
+    if s.connector_secret_key_previous:
+        keys += [_key(k.strip()) for k in s.connector_secret_key_previous.get_secret_value().split(",") if k.strip()]
+    return MultiFernet(keys)
+
+
+def rotate_token(token: str | None) -> str | None:
+    """Re-encrypt a stored secret with the current key (it may have been written with an old one)."""
+    if not token:
+        return token
+    try:
+        return _fernet().rotate(token.encode()).decode()
+    except InvalidToken:
+        raise AppError("A stored secret could not be decrypted with the current or previous keys.",
+                       code="secret_unreadable", status_code=409)
 
 
 def encrypt_secrets(values: dict[str, str]) -> str | None:

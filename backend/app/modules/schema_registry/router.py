@@ -4,10 +4,11 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.core.deps import CurrentUser, get_current_user, require_role
+from app.core.deps import CurrentUser, require_permission
+from app.core.permissions import P
 from app.core.errors import ConflictError
 from app.db.models import (
-    ConnectorConfig, MappingStatus, OntologyConcept, Role, SemanticMapping, SourceRecord, SourceSchema,
+    ConnectorConfig, MappingStatus, OntologyConcept, SemanticMapping, SourceRecord, SourceSchema,
     ValidationStatus,
 )
 from app.db.session import get_db
@@ -44,7 +45,7 @@ def _summary(db: Session, s: SourceSchema, stats: dict, connectors: dict) -> Sch
 
 
 @router.get("/schemas", response_model=list[SchemaSummary])
-def list_schemas(connector_id: uuid.UUID | None = None, user: CurrentUser = Depends(get_current_user),
+def list_schemas(connector_id: uuid.UUID | None = None, user: CurrentUser = Depends(require_permission(P.schemas_read)),
                  db: Session = Depends(get_db)):
     stats = service.record_stats(db, user.org_id)
     connectors = {c.id: c for c in db.scalars(select(ConnectorConfig).where(
@@ -73,12 +74,12 @@ def _detail(db: Session, user: CurrentUser, s: SourceSchema) -> SchemaDetail:
 
 
 @router.get("/schemas/{schema_id}", response_model=SchemaDetail)
-def get_schema(schema_id: uuid.UUID, user: CurrentUser = Depends(get_current_user), db: Session = Depends(get_db)):
+def get_schema(schema_id: uuid.UUID, user: CurrentUser = Depends(require_permission(P.schemas_read)), db: Session = Depends(get_db)):
     return _detail(db, user, service.get_schema(db, user.org_id, schema_id))
 
 
 @router.patch("/schemas/{schema_id}", response_model=SchemaDetail)
-def edit_schema(schema_id: uuid.UUID, body: SchemaEdit, user: CurrentUser = Depends(require_role(Role.admin)),
+def edit_schema(schema_id: uuid.UUID, body: SchemaEdit, user: CurrentUser = Depends(require_permission(P.schemas_manage)),
                 db: Session = Depends(get_db)):
     s = service.get_schema(db, user.org_id, schema_id)
     connector = get_connector(db, user.org_id, s.connector_id)
@@ -93,7 +94,7 @@ def edit_schema(schema_id: uuid.UUID, body: SchemaEdit, user: CurrentUser = Depe
 
 
 @router.post("/schemas/{schema_id}/validate", response_model=ValidateOut)
-def validate_record(schema_id: uuid.UUID, body: ValidateBody, user: CurrentUser = Depends(get_current_user),
+def validate_record(schema_id: uuid.UUID, body: ValidateBody, user: CurrentUser = Depends(require_permission(P.schemas_read)),
                     db: Session = Depends(get_db)):
     """Check a sample record against a schema version without storing anything."""
     s = service.get_schema(db, user.org_id, schema_id)
@@ -108,7 +109,7 @@ def list_records(
     validation_status: ValidationStatus | None = None,
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
-    user: CurrentUser = Depends(require_role(Role.admin)),
+    user: CurrentUser = Depends(require_permission(P.records_read)),
     db: Session = Depends(get_db),
 ):
     """Stored source records with their original payload, validation result and normalized form."""

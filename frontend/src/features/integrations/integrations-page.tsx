@@ -11,7 +11,7 @@ import { Card, CardContent, CardFooter } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { api, type Connector, type DiscoverResult, type SyncResult, type TestResult } from '@/lib/api/client'
-import { useApiMutation, useIsAdmin } from '@/lib/api/hooks'
+import { useApiMutation, useCan } from '@/lib/api/hooks'
 import { cn, formatDateTime } from '@/lib/utils'
 import { ConnectorConfigDialog } from './connector-config-dialog'
 
@@ -126,7 +126,7 @@ function ConnectorCard({ c }: { c: Connector }) {
 const STEPS = ['Configure the connection', 'Test it', 'Discover the schema', 'Sync and validate records', 'Approve field mappings']
 
 export function IntegrationsPage() {
-  const isAdmin = useIsAdmin()
+  const isAdmin = useCan('connectors:manage')
   const q = useQuery({ queryKey: ['connectors'], queryFn: () => api<Connector[]>('/connectors') })
   const connected = q.data?.filter((c) => c.status === 'connected').length ?? 0
   return (

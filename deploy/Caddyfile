@@ -1,0 +1,16 @@
+# HTTPS front door. Caddy obtains and renews the certificate for NEXORA_DOMAIN
+# automatically (use "localhost" to try it locally with Caddy's own CA).
+{
+	email {$ACME_EMAIL}
+}
+
+{$NEXORA_DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+	reverse_proxy frontend:80 {
+		header_up X-Forwarded-Proto https
+	}
+}

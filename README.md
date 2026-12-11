@@ -2,7 +2,17 @@
 
 Nexora connects business systems, maps their data to a shared business ontology, and lets an AI agent answer questions through governed, read-only tools, with sources for every answer.
 
-**Current release: v0.3 AI Agent.** Nexora connects to a PostgreSQL database, a MongoDB store and a REST API, validates their records, maps them to a shared ontology (Customer, Order, Invoice) after administrator approval, and answers business questions through an AI agent. The agent is a LangGraph flow that reads data only through three read-only MCP tools, does every calculation in backend code, and shows the source records behind each number. See [Roadmap](#roadmap).
+**Current release: v1.0 MVP.** v1.0 makes Nexora ready for a first client deployment:
+
+- Sessions that can be signed out, with rotating refresh tokens and sign-in lockout.
+- One permission matrix enforced on every endpoint.
+- Tool governance per role.
+- Allowed hosts and required TLS for client connections, plus encryption-key rotation.
+- An audit log screen with filters, CSV export and agent-run inspection.
+- Tenant isolation tests.
+- A hardened production Docker Compose with automatic HTTPS. See [docs/deployment.md](docs/deployment.md).
+
+Nexora connects to a PostgreSQL database, a MongoDB store and a REST API, validates their records, maps them to a shared ontology (Customer, Order, Invoice) after administrator approval, and answers business questions through an AI agent. The agent is a LangGraph flow that reads data only through three read-only MCP tools, does every calculation in backend code, and shows the source records behind each number. See [Roadmap](#roadmap).
 
 ![AI Agent](docs/screenshots/05-agent.png)
 
@@ -28,6 +38,8 @@ docker compose up --build
 When the backend starts, it runs database migrations. If `SEED_ON_START=true`, it also seeds development data. Sign in with the `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` or `SEED_MANAGER_EMAIL` / `SEED_MANAGER_PASSWORD` values from your `.env`.
 
 > **Development data.** The seed script creates a demo organization ("Nexora Demo Organization"), an administrator, a manager, the three connectors and the MVP ontology. With `SEED_DEMO_CONNECTORS=true` it pre-fills the connectors with the demo sources' settings from `.env`, but leaves them **untested**: nothing is marked connected until a real test passes. It refuses to run when `APP_ENV=production`.
+>
+> This compose file is for local development. For a client deployment, use `docker-compose.prod.yml` and follow [docs/deployment.md](docs/deployment.md).
 >
 > The three demo sources in `demo-sources/` are separate systems with their own data and different field names (`client_id`, `client_ref`, `accountHolderId`...). Nexora connects to them with read-only accounts. A few records are deliberately invalid so validation has something to catch.
 
@@ -88,14 +100,15 @@ Frontend checks: `npm run typecheck`, `npm run lint`, `npm run build`.
 ```
 frontend/   React + TypeScript + Vite + Tailwind CSS + shadcn/ui + React Router + TanStack Query
 backend/    FastAPI + SQLAlchemy 2 + Alembic + Pydantic
-  app/core/       config (env-based), security (bcrypt, JWT), logging with secret redaction, error handling, auth dependencies
+  app/core/       config (env-based, production checks), security (bcrypt, JWT), permissions (the role matrix), logging with secret redaction, errors, auth dependencies
   app/db/         engine/session, models (every org-owned table has organization_id)
-  app/integrations/  read-only connector adapters: postgres, mongodb, rest_api (test, discover, fetch)
-  app/modules/    auth, organizations, connectors, schema_registry, ontology, semantic (mappings + normalization), agent, workflows, dashboard, audit, health
+  app/integrations/  read-only connector adapters: postgres, mongodb, rest_api (test, discover, fetch), plus the outbound policy (allowed hosts, TLS)
+  app/modules/    auth (sessions), organizations, connectors, schema_registry, ontology, semantic (mappings + normalization), agent, workflows, governance, dashboard, audit, health
   app/mcp/        MCP server (official mcp SDK), gateway (validation, permissions, limits, recording) and the three lookup tools
   app/agent/      LangGraph flow, LLM providers (xAI Grok, mock), deterministic analysis and the grounding check
   alembic/        migrations
-  scripts/seed.py reproducible development seed
+  scripts/        seed.py (development seed), bootstrap.py (first production admin), users.py (add, disable, reset), rotate_secrets.py
+deploy/         Caddyfile and .env.production.example for docker-compose.prod.yml
   tests/          pytest API tests
 demo-sources/   demo customer database, order store and invoice API (local development data only)
 docker-compose.yml  platform-db (Postgres 16), backend, frontend (nginx serving the build and proxying /api), plus the three demo sources
@@ -136,26 +149,34 @@ question ─▶ understand ─▶ resolve concepts ─▶ check permissions ─�
 - **Runs are recorded.** Each question is an `AgentRun` with the user, organization, question, plan, steps, tools called, sources, warnings, status, timing and result. Each tool call is a `ToolInvocation`. The audit log gets an `agent.run` event and one `mcp.tool_call` event per call, linked by run ID. No secrets or full source payloads are written to the audit log.
 - **Workflow.** "High-value customers with unpaid invoices" is a saved workflow (`purchase_threshold`, `require_unpaid`, `comparison`). Running it skips the model and uses the saved or one-off parameters, then goes through the same tools, analysis and recording.
 
-**Using the MCP server from an external client.** The same server is served over Streamable HTTP at `http://localhost:8000/mcp`. Send a Nexora access token (from `/api/v1/auth/login`) as `Authorization: Bearer <token>`; tool calls run as that user, in that user's organization, and are recorded with channel `mcp_http`. Set `MCP_HTTP_ENABLED=false` to turn it off.
+**Using the MCP server from an external client.** The same server is served over Streamable HTTP at `http://localhost:8000/mcp`. Send a Nexora access token from `/api/v1/auth/login`. It lasts 15 minutes. Behind the production proxy, the endpoint is `https://<domain>/mcp`. Send it as `Authorization: Bearer <token>`. Tool calls run as that user, in that user's organization, and are recorded with channel `mcp_http`. Set `MCP_HTTP_ENABLED=false` to turn it off.
 
 ## API
 
-All routes are under `/api/v1`. Every route except health and login needs `Authorization: Bearer <token>`.
+All routes are under `/api/v1`. Every route except health, login and refresh needs `Authorization: Bearer <token>`. The Who column names the role that has the permission (see `app/core/permissions.py`).
 
 | Method | Path | Who | Purpose |
 | --- | --- | --- | --- |
 | GET | /health | public | Liveness |
 | GET | /health/ready | public | Readiness (database check), 503 when degraded |
-| POST | /auth/login | public | Email and password login, returns a JWT |
-| POST | /auth/logout | signed in | Records logout (the client discards its token) |
-| GET | /auth/me | signed in | Current user |
+| POST | /auth/login | public | Email and password login. Returns a 15-minute access token and sets the refresh cookie. |
+| POST | /auth/refresh | refresh cookie | New access token; the refresh token rotates |
+| POST | /auth/logout | signed in | Revokes this session and clears the cookie |
+| GET | /auth/me | signed in | Current user and their permissions |
+| GET | /auth/sessions | signed in | Your active sessions |
+| POST | /auth/sessions/{id}/revoke, /auth/sessions/revoke-others | signed in | Sign out one session or all others |
 | GET | /org | signed in | Organization workspace |
 | PATCH | /org | admin | Update organization name and workspace settings |
 | GET | /dashboard/summary | signed in | Metrics (each tagged `live`, `demo_seed` or `not_available`), connector health, recent activity |
 | GET | /connectors | signed in | Connector catalog with the actions available to the caller |
 | GET | /connectors/{id} | signed in | One connector |
 | GET | /connectors/{id}/status | signed in | Connector status |
-| GET | /audit | admin | Paginated audit log |
+| GET | /audit | admin | Audit log, filterable by action (or `prefix.`), status, actor, run ID, tool and date range |
+| GET | /audit/facets | admin | Actions and people that appear in the log |
+| GET | /audit/export.csv | admin | Filtered log as CSV (up to 10,000 rows; the export is audited) |
+| GET | /governance/tools | admin | MCP tools with per-role permission and 7-day usage |
+| PUT | /governance/tools/{tool}/roles/{role} | admin | Turn a tool on or off for a role |
+| GET | /governance/permissions | admin | The role permission matrix |
 | PUT | /connectors/{id}/config | admin | Save connection settings; secrets are write-only |
 | POST | /connectors/{id}/test | admin | Test the connection (marks connected or failed) |
 | POST | /connectors/{id}/discover | admin | Discover datasets, register schemas, suggest mappings |
@@ -206,9 +227,22 @@ secrets:
 | v0.1 Foundation (done) | App shell, 8 pages, auth foundation, org workspace, connector catalog, dashboard, audit log |
 | v0.2 Integration & Semantic Layer (done) | PostgreSQL, MongoDB and REST connectors, schema registry and validation, normalization, Ontology Studio, mapping approval |
 | v0.3 AI Agent (done) | MCP server and gateway with 3 read-only tools, LangGraph agent, xAI Grok LLM provider with a mock mode, chat, the high-value unpaid-invoice workflow |
-| v1.0 MVP | Complete auth and RBAC, tenant isolation tests, tool governance, audit UI, hardening, production Compose, full documentation |
+| v1.0 MVP (done) | Sessions with refresh and revocation, lockout, permission matrix on every route, tool governance, outbound host allowlist and TLS, key rotation, audit UI with export and run inspection, tenant isolation tests, production Compose with HTTPS, deployment guide |
 
-## Known limitations (v0.3)
+## Security model
+
+The [project guide](https://claude.ai/artifact/CMuM2hSNx1bsUia1KBfmSP) explains the security model in plain words. In short:
+
+- **Read-only, three times over.** The client creates a read-only login. Nexora opens every session read-only, with a timeout. No query text, table names or URLs are ever accepted from users or the AI.
+- **Credentials.** Connector secrets are encrypted at rest with Fernet and are never returned or logged. `CONNECTOR_SECRET_KEY_PREVIOUS` plus `python -m scripts.rotate_secrets` rotates the key.
+- **Outbound policy.** `CONNECTOR_ALLOWED_HOSTS` lists the hosts connectors may reach. Cloud metadata addresses are always blocked. TLS to client systems is required outside development. The policy is checked when a connector is saved and again before every connection.
+- **Sign-in.** Access tokens last 15 minutes and are kept in memory, never in localStorage. They are renewed with a rotating refresh token in an HttpOnly, SameSite=Strict cookie. Reuse of an old refresh token ends the session. Sign-out revokes the session on the server, and five wrong passwords lock the account for 15 minutes.
+- **Permissions.** `app/core/permissions.py` is the single permission matrix. Every route depends on `require_permission(...)`, and a test walks all routes to prove it. Admins can turn each MCP tool on or off per role on **Tool governance**.
+- **Tenant isolation.** Every query is scoped to the caller's organization. `tests/test_tenant_isolation.py` checks lists, direct IDs, tools, audit and exports against a second organization.
+- **Audit.** Every sign-in, configuration change, mapping review, agent run, tool call, policy change and export is recorded. Secrets are scrubbed.
+- **Production.** The app refuses to start with weak secrets or an empty host list. API docs are hidden. Cookies are Secure. Caddy adds HTTPS and HSTS, nginx sends a strict CSP, the database sits on an internal network, and the backend runs read-only as a non-root user with no Linux capabilities.
+
+## Known limitations (v1.0)
 
 - The agent understands a fixed set of analyses: screening customers by purchase total and/or unpaid invoices, and one customer's orders and invoices. Other questions get an explanation of what it can answer. With `LLM_PROVIDER=mock`, questions are read by a rule-based parser, so unusual phrasing may not be understood; `xai` handles phrasing better but still maps onto the same analyses.
 - Tools read their source live on every call, up to `SYNC_MAX_RECORDS_PER_DATASET` records per dataset, and filter in the backend. That is fine for the demo volumes but not for large tables; pushing filters down to the sources is planned.
@@ -216,7 +250,8 @@ secrets:
 - Each question is answered on its own. Follow-ups such as "what about the second one?" are not resolved from earlier turns.
 - A chat request waits for the whole run (usually under a second on the demo data). There is no streaming of steps yet; the page shows a progress indicator.
 - Arguments that break an MCP tool's own input schema over HTTP are rejected by the MCP SDK before they reach the gateway, so they are not recorded as tool invocations. Calls from the agent are always recorded.
-- Tool permissions are fixed in code (both roles may use all three read-only tools). Managing tool permissions in the UI is part of v1.0 tool governance.
-- From v0.2: sync is on demand, mapping suggestions are rule-based and English-only, each dataset maps to one concept, the REST connector supports API key and bearer authentication (not OAuth), and outbound hosts are not yet restricted.
-- From v0.1: tokens are stateless JWTs with no server-side revocation or refresh token, and the full permission matrix lands in v1.0.
+- There are two fixed roles, admin and manager. Admins can change tool permissions per role, but the rest of the permission matrix is fixed in code. People are added and disabled with `python -m scripts.users`; there is no user-management screen yet.
+- External MCP clients authenticate with a normal 15-minute access token. Long-lived personal API tokens are not available yet.
+- There is no single sign-on (SAML or OIDC) and no multi-factor authentication yet.
+- From v0.2: sync is on demand, mapping suggestions are rule-based and English-only, each dataset maps to one concept, and the REST connector supports API key and bearer authentication (not OAuth).
 - The frontend bundle is about 980 kB (310 kB gzipped), mostly React Flow. Route-level code splitting is planned.

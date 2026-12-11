@@ -3,7 +3,7 @@ import { toast } from 'sonner'
 import { useAuth } from '@/app/auth'
 import { api, ApiError } from './client'
 
-export const useIsAdmin = () => useAuth().user?.role === 'admin'
+export const useCan = (permission: string) => useAuth().can(permission)
 
 /** Data that depends on connectors, schemas, records, ontology or mappings. */
 const DATA_KEYS = [['connectors'], ['schemas'], ['schema'], ['records'], ['ontology'], ['mappings'], ['entities'], ['dashboard'], ['audit'], ['agent'], ['workflows']]

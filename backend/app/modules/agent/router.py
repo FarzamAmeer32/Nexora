@@ -8,7 +8,8 @@ from app.agent import llm
 from app.agent.graph import GRAPH_NODES
 from app.agent.runner import run_agent
 from app.core.config import get_settings
-from app.core.deps import CurrentUser, get_current_user
+from app.core.deps import CurrentUser, require_permission
+from app.core.permissions import P
 from app.db.models import AgentRun, Conversation
 from app.db.session import get_db
 from app.mcp import gateway
@@ -21,7 +22,7 @@ router = APIRouter(tags=["agent"])
 
 
 @router.post("/agent/chat", response_model=ChatResponse)
-def chat(body: ChatRequest, user: CurrentUser = Depends(get_current_user), db: Session = Depends(get_db)):
+def chat(body: ChatRequest, user: CurrentUser = Depends(require_permission(P.agent_use)), db: Session = Depends(get_db)):
     """Ask the agent a question. Creates a conversation when none is given."""
     if body.conversation_id:
         conv = service.get_conversation(db, user, body.conversation_id)
@@ -33,7 +34,7 @@ def chat(body: ChatRequest, user: CurrentUser = Depends(get_current_user), db: S
 
 
 @router.get("/agent/conversations", response_model=list[ConversationOut])
-def conversations(user: CurrentUser = Depends(get_current_user), db: Session = Depends(get_db)):
+def conversations(user: CurrentUser = Depends(require_permission(P.agent_use)), db: Session = Depends(get_db)):
     convs = db.scalars(select(Conversation).where(Conversation.organization_id == user.org_id,
                                                   Conversation.user_id == user.id)
                        .order_by(Conversation.updated_at.desc()).limit(50)).all()
@@ -41,7 +42,7 @@ def conversations(user: CurrentUser = Depends(get_current_user), db: Session = D
 
 
 @router.get("/agent/conversations/{conversation_id}", response_model=ConversationDetail)
-def conversation(conversation_id: uuid.UUID, user: CurrentUser = Depends(get_current_user),
+def conversation(conversation_id: uuid.UUID, user: CurrentUser = Depends(require_permission(P.agent_use)),
                  db: Session = Depends(get_db)):
     conv = service.get_conversation(db, user, conversation_id)
     runs = db.scalars(select(AgentRun).where(AgentRun.conversation_id == conv.id).order_by(AgentRun.started_at)).all()
@@ -50,19 +51,19 @@ def conversation(conversation_id: uuid.UUID, user: CurrentUser = Depends(get_cur
 
 
 @router.get("/agent/runs", response_model=list[RunSummary])
-def runs(limit: int = Query(20, ge=1, le=100), user: CurrentUser = Depends(get_current_user),
+def runs(limit: int = Query(20, ge=1, le=100), user: CurrentUser = Depends(require_permission(P.agent_use)),
          db: Session = Depends(get_db)):
     rows = db.scalars(service.visible_runs(user).order_by(AgentRun.started_at.desc()).limit(limit)).all()
     return [service.summary(r) for r in rows]
 
 
 @router.get("/agent/runs/{run_id}", response_model=RunOut)
-def run(run_id: uuid.UUID, user: CurrentUser = Depends(get_current_user), db: Session = Depends(get_db)):
+def run(run_id: uuid.UUID, user: CurrentUser = Depends(require_permission(P.agent_use)), db: Session = Depends(get_db)):
     return service.detail(db, service.get_run(db, user, run_id))
 
 
 @router.get("/agent/settings", response_model=AgentSettingsOut)
-def agent_settings(user: CurrentUser = Depends(get_current_user)):
+def agent_settings(user: CurrentUser = Depends(require_permission(P.agent_use))):
     s = get_settings()
     return AgentSettingsOut(llm=llm.describe(s), max_tool_calls_per_run=s.agent_max_tool_calls,
                             max_records_per_tool_call=s.mcp_tool_max_limit,
@@ -71,6 +72,6 @@ def agent_settings(user: CurrentUser = Depends(get_current_user)):
 
 
 @router.get("/mcp/tools", response_model=list[ToolOut])
-def mcp_tools(user: CurrentUser = Depends(get_current_user)):
+def mcp_tools(user: CurrentUser = Depends(require_permission(P.tools_read))):
     """The tools registered with the MCP gateway, and whether the caller may use each one."""
-    return gateway.describe_tools(user.role)
+    return gateway.describe_tools(user.role, user.org_id)

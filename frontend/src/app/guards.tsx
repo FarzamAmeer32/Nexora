@@ -13,9 +13,9 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   return children
 }
 
-export function RequireAdmin({ children }: { children: ReactNode }) {
-  const { user } = useAuth()
-  if (user?.role !== 'admin') return <EmptyState icon={ShieldAlert} title="Administrators only" description="Your role does not have access to this page." />
+export function RequirePermission({ permission, children }: { permission: string; children: ReactNode }) {
+  const { can } = useAuth()
+  if (!can(permission)) return <EmptyState icon={ShieldAlert} title="Administrators only" description="Your role does not have access to this page." />
   return children
 }
 

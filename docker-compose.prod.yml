@@ -1,0 +1,104 @@
+# Nexora production stack: one server, HTTPS by Caddy, no demo sources.
+#
+#   cp deploy/.env.production.example .env.production   # fill in every value
+#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+#   docker compose -f docker-compose.prod.yml --env-file .env.production exec backend \
+#       sh -c 'BOOTSTRAP_ADMIN_PASSWORD=... python -m scripts.bootstrap --org-name "..." --admin-email ... --admin-name "..."'
+#
+# Only Caddy publishes ports (80 and 443). The database and the API are on private networks.
+# See docs/deployment.md.
+name: nexora-prod
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "5" }
+
+services:
+  platform-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${PLATFORM_DB_USER:-nexora}
+      POSTGRES_PASSWORD: ${PLATFORM_DB_PASSWORD:?set PLATFORM_DB_PASSWORD}
+      POSTGRES_DB: ${PLATFORM_DB_NAME:-nexora_platform}
+    volumes:
+      - platform-db-data:/var/lib/postgresql/data
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    shm_size: 256mb
+    logging: *logging
+
+  backend:
+    build: ./backend
+    environment:
+      APP_ENV: production
+      DATABASE_URL: postgresql+psycopg://${PLATFORM_DB_USER:-nexora}:${PLATFORM_DB_PASSWORD}@platform-db:5432/${PLATFORM_DB_NAME:-nexora_platform}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET (openssl rand -hex 32)}
+      CONNECTOR_SECRET_KEY: ${CONNECTOR_SECRET_KEY:?set CONNECTOR_SECRET_KEY (openssl rand -hex 32)}
+      CONNECTOR_SECRET_KEY_PREVIOUS: ${CONNECTOR_SECRET_KEY_PREVIOUS:-}
+      CONNECTOR_ALLOWED_HOSTS: ${CONNECTOR_ALLOWED_HOSTS:?list the client hosts connectors may reach}
+      CORS_ORIGINS: https://${NEXORA_DOMAIN:?set NEXORA_DOMAIN}
+      LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+      LLM_MODEL: ${LLM_MODEL:-grok-4}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      SEED_ON_START: "false"
+      FORWARDED_ALLOW_IPS: "*"
+    depends_on:
+      platform-db:
+        condition: service_healthy
+    networks: [data, web, egress]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    restart: unless-stopped
+    logging: *logging
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks: [web]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    logging: *logging
+
+  caddy:
+    image: caddy:2-alpine
+    environment:
+      NEXORA_DOMAIN: ${NEXORA_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL for the HTTPS certificate}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      frontend:
+        condition: service_healthy
+    networks: [web, egress]
+    restart: unless-stopped
+    logging: *logging
+
+networks:
+  # The platform database is reachable only from the backend.
+  data:
+    internal: true
+  web:
+    internal: true
+  # Outbound access: the backend reaches client systems (limited by CONNECTOR_ALLOWED_HOSTS)
+  # and the LLM API; Caddy reaches the certificate authority.
+  egress: {}
+
+volumes:
+  platform-db-data:
+  caddy-data:
+  caddy-config:

@@ -1,7 +1,7 @@
-import { Activity, Bot, Boxes, Database, LayoutDashboard, Network, PlugZap, ScrollText, Settings, Workflow } from 'lucide-react'
+import { Activity, Bot, Boxes, Database, LayoutDashboard, Network, PlugZap, ScrollText, Settings, ShieldCheck, Workflow } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
-export type NavItem = { to: string; label: string; icon: LucideIcon; adminOnly?: boolean }
+export type NavItem = { to: string; label: string; icon: LucideIcon; permission?: string }
 export type NavGroup = { label: string; items: NavItem[] }
 
 export const NAV: NavGroup[] = [
@@ -24,7 +24,8 @@ export const NAV: NavGroup[] = [
   {
     label: 'Governance',
     items: [
-      { to: '/audit', label: 'Audit Logs', icon: ScrollText, adminOnly: true },
+      { to: '/governance', label: 'Tool governance', icon: ShieldCheck, permission: 'tools:govern' },
+      { to: '/audit', label: 'Audit Logs', icon: ScrollText, permission: 'audit:read' },
       { to: '/settings', label: 'Settings', icon: Settings },
     ],
   },

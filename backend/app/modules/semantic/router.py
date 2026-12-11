@@ -4,10 +4,11 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
-from app.core.deps import CurrentUser, get_current_user, require_role
+from app.core.deps import CurrentUser, require_permission
+from app.core.permissions import P
 from app.core.errors import NotFoundError
 from app.db.models import (
-    ConnectorConfig, MappingStatus, NormalizationStatus, OntologyConcept, Role, SemanticMapping, SourceRecord,
+    ConnectorConfig, MappingStatus, NormalizationStatus, OntologyConcept, SemanticMapping, SourceRecord,
     SourceSchema,
 )
 from app.db.session import get_db
@@ -19,8 +20,6 @@ from app.modules.semantic.schemas import (
 )
 
 router = APIRouter(tags=["semantic"])
-admin = require_role(Role.admin)
-
 
 def _out(db: Session, m: SemanticMapping, connectors: dict | None = None, concepts: dict | None = None,
          fields: dict | None = None) -> MappingOut:
@@ -66,7 +65,7 @@ def list_mappings(
     status: MappingStatus | None = None,
     connector_id: uuid.UUID | None = None,
     concept_id: uuid.UUID | None = None,
-    user: CurrentUser = Depends(get_current_user),
+    user: CurrentUser = Depends(require_permission(P.mappings_read)),
     db: Session = Depends(get_db),
 ):
     q = select(SemanticMapping).where(SemanticMapping.organization_id == user.org_id)
@@ -86,7 +85,7 @@ def list_mappings(
 
 
 @router.post("/mappings", response_model=MappingOut, status_code=201)
-def create_mapping(body: MappingCreate, user: CurrentUser = Depends(admin), db: Session = Depends(get_db)):
+def create_mapping(body: MappingCreate, user: CurrentUser = Depends(require_permission(P.mappings_review)), db: Session = Depends(get_db)):
     connector = get_connector(db, user.org_id, body.connector_id)
     m = service.create_manual(db, user.org_id, connector, body.dataset, body.source_field, body.concept_id,
                               body.property_name, user.email)
@@ -95,7 +94,7 @@ def create_mapping(body: MappingCreate, user: CurrentUser = Depends(admin), db: 
 
 
 @router.post("/mappings/suggest", response_model=SuggestOut)
-def suggest(body: SuggestBody, user: CurrentUser = Depends(admin), db: Session = Depends(get_db)):
+def suggest(body: SuggestBody, user: CurrentUser = Depends(require_permission(P.mappings_review)), db: Session = Depends(get_db)):
     q = select(SourceSchema).where(SourceSchema.organization_id == user.org_id, SourceSchema.is_active.is_(True))
     if body.connector_id:
         get_connector(db, user.org_id, body.connector_id)
@@ -108,7 +107,7 @@ def suggest(body: SuggestBody, user: CurrentUser = Depends(admin), db: Session =
 
 
 @router.patch("/mappings/{mapping_id}", response_model=MappingOut)
-def edit_mapping(mapping_id: uuid.UUID, body: MappingEdit, user: CurrentUser = Depends(admin),
+def edit_mapping(mapping_id: uuid.UUID, body: MappingEdit, user: CurrentUser = Depends(require_permission(P.mappings_review)),
                  db: Session = Depends(get_db)):
     m = service.get_mapping(db, user.org_id, mapping_id)
     service.edit(db, m, body.concept_id, body.property_name, user.email)
@@ -117,7 +116,7 @@ def edit_mapping(mapping_id: uuid.UUID, body: MappingEdit, user: CurrentUser = D
 
 
 @router.post("/mappings/{mapping_id}/approve", response_model=MappingOut)
-def approve_mapping(mapping_id: uuid.UUID, body: ReviewBody | None = None, user: CurrentUser = Depends(admin),
+def approve_mapping(mapping_id: uuid.UUID, body: ReviewBody | None = None, user: CurrentUser = Depends(require_permission(P.mappings_review)),
                     db: Session = Depends(get_db)):
     m = service.get_mapping(db, user.org_id, mapping_id)
     service.approve(db, m, user.email, body.note if body else None)
@@ -126,7 +125,7 @@ def approve_mapping(mapping_id: uuid.UUID, body: ReviewBody | None = None, user:
 
 
 @router.post("/mappings/{mapping_id}/reject", response_model=MappingOut)
-def reject_mapping(mapping_id: uuid.UUID, body: ReviewBody | None = None, user: CurrentUser = Depends(admin),
+def reject_mapping(mapping_id: uuid.UUID, body: ReviewBody | None = None, user: CurrentUser = Depends(require_permission(P.mappings_review)),
                    db: Session = Depends(get_db)):
     m = service.get_mapping(db, user.org_id, mapping_id)
     revoked = service.reject(db, m, user.email, body.note if body else None)
@@ -140,7 +139,7 @@ def list_entities(
     include_incomplete: bool = False,
     limit: int = Query(50, ge=1, le=500),
     offset: int = Query(0, ge=0),
-    user: CurrentUser = Depends(get_current_user),
+    user: CurrentUser = Depends(require_permission(P.entities_read)),
     db: Session = Depends(get_db),
 ):
     """Canonical (normalized) records of one concept, built only from approved mappings."""
